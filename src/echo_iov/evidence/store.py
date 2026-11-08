@@ -178,10 +178,6 @@ def build_history(case: dict) -> list:
         for name in ("historical_reputation_score", "historical_por_summary")
     ]
 
-def _raw_list(rec):
-    """Value of an EvidenceRecord as a list, or None if missing."""
-    return rec.value if rec.availability == "present" else None
-
 
 def build_derived(case: dict, observed: dict) -> list:
     """DERIVED group. `observed` maps field name -> EvidenceRecord from the
