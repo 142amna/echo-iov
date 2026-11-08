@@ -2,7 +2,7 @@ from pytest import approx
 
 from echo_iov.evidence.derived import (
     wd_loss_ratio, e2e_loss_ratio, counters_consistent, recon_gap,
-    sample_mean, sample_range, heading_change_max,
+    sample_mean, sample_range, heading_change_max, sample_values,
 )
 
 
@@ -144,3 +144,28 @@ def test_heading_max_over_series():
 
 def test_heading_one_sample_is_missing():
     assert not heading_change_max([90]).available
+
+# ---- sample_values ----
+def test_sample_values_extracts_numbers():
+    items = [{"t_s": 297, "value": -51.2}, {"t_s": 298, "value": -49.99}]
+    assert sample_values(items) == [-51.2, -49.99]
+
+
+def test_sample_values_none_stays_none():
+    assert sample_values(None) is None
+
+
+def test_sample_values_empty_stays_empty():
+    assert sample_values([]) == []
+
+
+def test_sample_values_skips_null_value_not_zero():
+    items = [{"t_s": 1, "value": 5.0}, {"t_s": 2, "value": None}]
+    assert sample_values(items) == [5.0]
+
+
+def test_sample_values_feeds_mean_and_missing():
+    items = [{"t_s": 1, "value": 10}, {"t_s": 2, "value": 30}]
+    assert sample_mean(sample_values(items)).value == approx(20.0)
+    assert sample_mean(sample_values([])).missing_reason == "empty_list"
+    assert sample_mean(sample_values(None)).missing_reason == "input_missing"

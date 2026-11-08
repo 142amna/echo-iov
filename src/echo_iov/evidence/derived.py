@@ -109,3 +109,18 @@ def heading_change_max(headings: Optional[list]) -> DerivedValue:
         return DerivedValue(None, INPUT_MISSING)
     changes = [_circular_diff(a, b) for a, b in zip(headings, headings[1:])]
     return DerivedValue(max(changes))
+
+def sample_values(items: Optional[list]) -> Optional[list]:
+    """Turn [{'t_s': .., 'value': ..}, ...] into [value, ...].
+
+    - None stays None (key absent).
+    - Items with a missing/None value are skipped, never replaced by 0.
+    - Time offsets are dropped.
+    """
+    if items is None:
+        return None
+    values = []
+    for item in items:
+        if isinstance(item, dict) and item.get("value") is not None:
+            values.append(item["value"])
+    return values
