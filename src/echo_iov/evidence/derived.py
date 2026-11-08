@@ -11,6 +11,8 @@ from typing import Optional, Union
 # Reasons follow TEAM_INTERFACES.md section 6.
 INPUT_MISSING = "input_missing"
 ZERO_DENOMINATOR = "zero_denominator"
+FIELD_ABSENT = "field_absent"
+NULL_VALUE = "null_value"
 
 EMPTY_LIST = "empty_list"
 
@@ -18,7 +20,7 @@ EMPTY_LIST = "empty_list"
 @dataclass(frozen=True)
 class DerivedValue:
     """Result of one derived feature: either a value or a reason it is missing."""
-    value: Optional[Union[float, bool]]
+    value: Optional[Union[float, bool, str]]
     missing_reason: Optional[str] = None
 
     @property
@@ -124,3 +126,44 @@ def sample_values(items: Optional[list]) -> Optional[list]:
         if isinstance(item, dict) and item.get("value") is not None:
             values.append(item["value"])
     return values
+
+def indep_n_reports(reports: Optional[list]) -> DerivedValue:
+    """Number of independent watchdog reports. An empty list means the group is missing."""
+    if reports is None:
+        return DerivedValue(None, FIELD_ABSENT)
+    if len(reports) == 0:
+        return DerivedValue(None, EMPTY_LIST)
+    return DerivedValue(len(reports))
+
+
+def indep_loss_mean(reports: Optional[list]) -> DerivedValue:
+    """Mean loss (1 - fwd/rx) over reports that have rx > 0."""
+    if reports is None:
+        return DerivedValue(None, FIELD_ABSENT)
+    if len(reports) == 0:
+        return DerivedValue(None, EMPTY_LIST)
+    losses = []
+    for rep in reports:
+        r = wd_loss_ratio(rep.get("packets_overheard_received"),
+                          rep.get("packets_overheard_forwarded"))
+        if r.available:          # unusable reports are skipped, never counted as 0
+            losses.append(r.value)
+    if not losses:
+        return DerivedValue(None, INPUT_MISSING)
+    return DerivedValue(sum(losses) / len(losses))
+
+
+def indep_diff(indep: DerivedValue, wd: DerivedValue) -> DerivedValue:
+    """|indep_loss_mean - wd_loss_ratio|. Missing if either input is missing."""
+    if not indep.available or not wd.available:
+        return DerivedValue(None, INPUT_MISSING)
+    return DerivedValue(abs(indep.value - wd.value))
+
+
+def raw_value(container: Optional[dict], key: str) -> DerivedValue:
+    """Pass a raw field through, keeping 'absent' and 'null' distinct from real values."""
+    if container is None or key not in container:
+        return DerivedValue(None, FIELD_ABSENT)
+    if container[key] is None:
+        return DerivedValue(None, NULL_VALUE)
+    return DerivedValue(container[key])
