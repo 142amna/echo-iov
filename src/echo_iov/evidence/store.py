@@ -9,6 +9,9 @@ from typing import Optional
 
 from echo_iov.evidence.derived import (
     DerivedValue, raw_value, sample_values, FIELD_ABSENT, EMPTY_LIST,
+    wd_loss_ratio, e2e_loss_ratio, counters_consistent, recon_gap,
+    sample_mean, sample_range, heading_change_max,
+    indep_n_reports, indep_loss_mean, indep_diff,
 )
 
 
@@ -173,4 +176,72 @@ def build_history(case: dict) -> list:
         make_record(cid, "HISTORY", name, raw_value(c, name),
                     kind="observed", provenance="chain", family="history")
         for name in ("historical_reputation_score", "historical_por_summary")
+    ]
+
+def _raw_list(rec):
+    """Value of an EvidenceRecord as a list, or None if missing."""
+    return rec.value if rec.availability == "present" else None
+
+
+def build_derived(case: dict, observed: dict) -> list:
+    """DERIVED group. `observed` maps field name -> EvidenceRecord from the
+    observed builders, so derived values reuse exactly what agents can see."""
+    cid = case["case_id"]
+
+    def eid(group, field):
+        return f"{cid}:{group}.{field}"
+
+    def val(field):
+        r = observed[field]
+        return r.value if r.availability == "present" else None
+
+    wd = wd_loss_ratio(val("packets_overheard_received"),
+                       val("packets_overheard_forwarded"))
+    e2e = e2e_loss_ratio(val("upstream_sent_counter"),
+                         val("downstream_received_counter"))
+    cons = counters_consistent(val("upstream_sent_counter"),
+                               val("downstream_received_counter"))
+    gap = recon_gap(e2e, wd)
+    reports = val("watchdog_reports")
+    indep = indep_loss_mean(reports)
+    n_rep = indep_n_reports(reports)
+    diff = indep_diff(indep, wd)
+
+    wd_in = (eid("WD_DIRECT", "packets_overheard_received"),
+             eid("WD_DIRECT", "packets_overheard_forwarded"))
+    ctr_in = (eid("EXT_COUNTERS", "upstream_sent_counter"),
+              eid("EXT_COUNTERS", "downstream_received_counter"))
+    rep_in = (eid("EXT_WATCHDOGS", "watchdog_reports"),)
+
+    spec = [
+        ("wd_loss_ratio", wd, "overheard_forwarding", "ratio", wd_in),
+        ("e2e_loss_ratio", e2e, "end_to_end_delivery", "ratio", ctr_in),
+        ("counters_consistent", cons, "end_to_end_delivery", None, ctr_in),
+        ("recon_gap", gap, None, "ratio",
+         (eid("DERIVED", "e2e_loss_ratio"), eid("DERIVED", "wd_loss_ratio"))),
+        ("indep_n_reports", n_rep, "overheard_forwarding", "count", rep_in),
+        ("indep_loss_mean", indep, "overheard_forwarding", "ratio", rep_in),
+        ("indep_diff", diff, None, "ratio",
+         (eid("DERIVED", "indep_loss_mean"), eid("DERIVED", "wd_loss_ratio"))),
+        ("queue_occ_mean", sample_mean(val("queue_occupancy_percent_samples")),
+         "reported_conditions", "percent",
+         (eid("QUEUE", "queue_occupancy_percent_samples"),)),
+        ("rssi_up_mean", sample_mean(val("upstream_to_monitored_rssi_dbm_samples")),
+         "reported_conditions", "dBm",
+         (eid("LINK", "upstream_to_monitored_rssi_dbm_samples"),)),
+        ("rssi_down_mean", sample_mean(val("monitored_to_downstream_rssi_dbm_samples")),
+         "reported_conditions", "dBm",
+         (eid("LINK", "monitored_to_downstream_rssi_dbm_samples"),)),
+        ("rssi_wd_mean", sample_mean(val("watchdog_measured_rssi_from_node_dbm_samples")),
+         None, "dBm",
+         (eid("LINK", "watchdog_measured_rssi_from_node_dbm_samples"),)),
+        ("speed_range", sample_range(val("speed_samples_mps")),
+         "reported_conditions", "m/s", (eid("MOBILITY", "speed_samples_mps"),)),
+        ("heading_change_max", heading_change_max(val("heading_samples_deg")),
+         "reported_conditions", "deg", (eid("MOBILITY", "heading_samples_deg"),)),
+    ]
+    return [
+        make_record(cid, "DERIVED", name, dv, kind="derived", provenance="derived",
+                    family=fam, unit=unit, derived_from=src)
+        for name, dv, fam, unit, src in spec
     ]

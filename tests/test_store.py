@@ -1,8 +1,7 @@
 from echo_iov.evidence.store import (
     build_wd_direct, build_ext_counters, build_ext_watchdogs, build_queue,
-    build_link, build_mobility, build_history,
+    build_link, build_mobility, build_history, build_derived,
 )
-
 
 def _case(wd):
     src = {} if wd is None else {"watchdog_direct_observation": wd}
@@ -127,4 +126,53 @@ def test_all_groups_survive_empty_raw_sources():
     for builder in (build_ext_counters, build_ext_watchdogs, build_queue,
                     build_link, build_mobility, build_history):
         assert all(r.availability == "missing" for r in builder(case))
-    
+
+def _observed(case):
+    from echo_iov.evidence import store
+    out = {}
+    for b in (store.build_wd_direct, store.build_ext_counters, store.build_ext_watchdogs,
+              store.build_queue, store.build_link, store.build_mobility, store.build_history):
+        for r in b(case):
+            out[r.field] = r
+    return out
+
+
+def _derived_case():
+    c = _full_case()
+    c["raw"]["raw_sources"]["watchdog_direct_observation"].update(
+        {"packets_overheard_received": 100, "packets_overheard_forwarded": 80})
+    return c
+
+
+def test_derived_values_and_families():
+    case = _derived_case()
+    d = {r.field: r for r in build_derived(case, _observed(case))}
+    assert abs(d["wd_loss_ratio"].value - 0.2) < 1e-9
+    assert abs(d["e2e_loss_ratio"].value - 0.2) < 1e-9
+    assert d["counters_consistent"].value is True
+    assert d["recon_gap"].family is None
+    assert d["rssi_wd_mean"].family is None
+    assert d["wd_loss_ratio"].family == "overheard_forwarding"
+
+
+def test_derived_missing_propagates_not_zero():
+    case = _derived_case()
+    d = {r.field: r for r in build_derived(case, _observed(case))}
+    assert d["indep_loss_mean"].availability == "missing"   # empty report list
+    assert d["indep_diff"].availability == "missing"
+    assert d["rssi_down_mean"].availability == "missing"    # empty series
+
+
+def test_derived_from_ids():
+    case = _derived_case()
+    d = {r.field: r for r in build_derived(case, _observed(case))}
+    assert d["wd_loss_ratio"].derived_from == (
+        "c_test:WD_DIRECT.packets_overheard_received",
+        "c_test:WD_DIRECT.packets_overheard_forwarded")
+
+
+def test_derived_ids_have_derived_group():
+    case = _derived_case()
+    for r in build_derived(case, _observed(case)):
+        assert r.evidence_id == f"c_test:DERIVED.{r.field}"
+        assert r.kind == "derived" and r.provenance == "derived"    
