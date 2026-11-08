@@ -61,3 +61,22 @@ def parse_record(line: str, split_file: str):
     }
 
     return agent_case, scoring_record
+
+def load_file(path):
+    """Read a whole JSONL file.
+
+    Returns (agent_cases, scoring_records), two lists in file order.
+    """
+    from pathlib import Path
+
+    path = Path(path)
+    agent_cases = []
+    scoring_records = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue  # skip blank lines
+            agent_case, scoring = parse_record(line, path.name)
+            agent_cases.append(agent_case)
+            scoring_records.append(scoring)
+    return agent_cases, scoring_records
