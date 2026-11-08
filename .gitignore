@@ -222,3 +222,5 @@ __marimo__/
 # Restricted dataset and processed data
 data/raw/
 data/processed/
+
+scratch/
