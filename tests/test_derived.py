@@ -2,6 +2,7 @@ from pytest import approx
 
 from echo_iov.evidence.derived import (
     wd_loss_ratio, e2e_loss_ratio, counters_consistent, recon_gap,
+    sample_mean, sample_range, heading_change_max,
 )
 
 
@@ -97,3 +98,49 @@ def test_recon_gap_missing_wd():
 def test_recon_gap_missing_e2e():
     gap = recon_gap(e2e_loss_ratio(None, None), wd_loss_ratio(100, 80))
     assert not gap.available
+
+    # ---- sample_mean ----
+def test_mean_normal():
+    assert sample_mean([10, 20, 30]).value == approx(20.0)
+
+
+def test_mean_empty_is_missing():
+    r = sample_mean([])
+    assert r.value is None and r.missing_reason == "empty_list"
+
+
+def test_mean_none_is_missing():
+    assert sample_mean(None).missing_reason == "input_missing"
+
+
+# ---- sample_range ----
+def test_range_normal():
+    assert sample_range([3.0, 9.0, 5.0]).value == approx(6.0)
+
+
+def test_range_one_sample_is_missing():
+    r = sample_range([5.0])
+    assert r.value is None and r.missing_reason == "input_missing"
+
+
+def test_range_empty_is_missing():
+    assert sample_range([]).missing_reason == "empty_list"
+
+
+# ---- heading_change_max ----
+def test_heading_wraps_around():
+    # 359 -> 1 is a 2 degree turn, not 358
+    assert heading_change_max([359, 1]).value == approx(2.0)
+
+
+def test_heading_normal():
+    assert heading_change_max([10, 40]).value == approx(30.0)
+
+
+def test_heading_max_over_series():
+    # changes are 10, 90, 20 -> max 90
+    assert heading_change_max([0, 10, 100, 80]).value == approx(90.0)
+
+
+def test_heading_one_sample_is_missing():
+    assert not heading_change_max([90]).available

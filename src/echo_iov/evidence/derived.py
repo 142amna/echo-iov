@@ -12,6 +12,8 @@ from typing import Optional, Union
 INPUT_MISSING = "input_missing"
 ZERO_DENOMINATOR = "zero_denominator"
 
+EMPTY_LIST = "empty_list"
+
 
 @dataclass(frozen=True)
 class DerivedValue:
@@ -70,3 +72,40 @@ def recon_gap(e2e: DerivedValue, wd: DerivedValue) -> DerivedValue:
     if not e2e.available or not wd.available:
         return DerivedValue(None, INPUT_MISSING)
     return DerivedValue(e2e.value - wd.value)
+
+def sample_mean(samples: Optional[list]) -> DerivedValue:
+    """Mean of a list of numbers. Used for queue and RSSI series."""
+    if samples is None:
+        return DerivedValue(None, INPUT_MISSING)
+    if len(samples) == 0:
+        return DerivedValue(None, EMPTY_LIST)
+    return DerivedValue(sum(samples) / len(samples))
+
+
+def sample_range(samples: Optional[list]) -> DerivedValue:
+    """max - min of a list of numbers. Needs at least 2 samples."""
+    if samples is None:
+        return DerivedValue(None, INPUT_MISSING)
+    if len(samples) == 0:
+        return DerivedValue(None, EMPTY_LIST)
+    if len(samples) < 2:
+        return DerivedValue(None, INPUT_MISSING)
+    return DerivedValue(max(samples) - min(samples))
+
+
+def _circular_diff(a: float, b: float) -> float:
+    """Smallest angle between two headings in degrees (0 to 180)."""
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
+
+
+def heading_change_max(headings: Optional[list]) -> DerivedValue:
+    """Largest circular change between consecutive heading samples (degrees)."""
+    if headings is None:
+        return DerivedValue(None, INPUT_MISSING)
+    if len(headings) == 0:
+        return DerivedValue(None, EMPTY_LIST)
+    if len(headings) < 2:
+        return DerivedValue(None, INPUT_MISSING)
+    changes = [_circular_diff(a, b) for a, b in zip(headings, headings[1:])]
+    return DerivedValue(max(changes))
