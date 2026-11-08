@@ -1,6 +1,7 @@
 from echo_iov.evidence.store import (
     build_wd_direct, build_ext_counters, build_ext_watchdogs, build_queue,
     build_link, build_mobility, build_history, build_derived,
+    build_case_evidence,
 )
 
 def _case(wd):
@@ -175,4 +176,38 @@ def test_derived_ids_have_derived_group():
     case = _derived_case()
     for r in build_derived(case, _observed(case)):
         assert r.evidence_id == f"c_test:DERIVED.{r.field}"
-        assert r.kind == "derived" and r.provenance == "derived"    
+        assert r.kind == "derived" and r.provenance == "derived"
+
+def test_case_evidence_structure():
+    out = build_case_evidence(_derived_case())
+    assert set(out) == {"case_id", "window_duration_s", "manifest", "evidence"}
+    assert set(out["manifest"]) == {
+        "WD_DIRECT", "EXT_COUNTERS", "EXT_WATCHDOGS", "QUEUE",
+        "LINK", "MOBILITY", "HISTORY"}
+
+
+def test_manifest_present_and_missing():
+    m = build_case_evidence(_derived_case())["manifest"]
+    assert m["WD_DIRECT"] == "present"
+    assert m["EXT_WATCHDOGS"] == "missing"      # empty report list
+    assert m["HISTORY"] == "present"            # reputation present, PoR absent
+
+
+def test_evidence_ids_unique_and_in_case():
+    out = build_case_evidence(_derived_case())
+    ids = [r.evidence_id for r in out["evidence"]]
+    assert len(ids) == len(set(ids))
+    assert all(i.startswith("c_test:") for i in ids)
+
+
+def test_observed_field_names_are_unique():
+    out = build_case_evidence(_derived_case())
+    observed = [r.field for r in out["evidence"] if r.kind == "observed"]
+    assert len(observed) == len(set(observed))
+
+
+def test_empty_raw_sources_all_missing_no_crash():
+    case = {"case_id": "c_x", "window_duration_s": 10, "raw": {"raw_sources": {}}}
+    out = build_case_evidence(case)
+    assert all(v == "missing" for v in out["manifest"].values())
+    assert all(r.availability == "missing" for r in out["evidence"])            

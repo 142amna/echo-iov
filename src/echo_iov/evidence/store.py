@@ -245,3 +245,38 @@ def build_derived(case: dict, observed: dict) -> list:
                     family=fam, unit=unit, derived_from=src)
         for name, dv, fam, unit, src in spec
     ]
+
+OBSERVED_BUILDERS = {
+    "WD_DIRECT": build_wd_direct,
+    "EXT_COUNTERS": build_ext_counters,
+    "EXT_WATCHDOGS": build_ext_watchdogs,
+    "QUEUE": build_queue,
+    "LINK": build_link,
+    "MOBILITY": build_mobility,
+    "HISTORY": build_history,
+}
+
+
+def build_case_evidence(case: dict) -> dict:
+    """All evidence for one case: records plus a per-group manifest.
+
+    Returns {"case_id", "window_duration_s", "manifest", "evidence"}.
+    evidence is a list of EvidenceRecord (observed first, then derived).
+    This is the FULL view. Role views for agents filter it later.
+    """
+    observed_records = []
+    manifest = {}
+    for group, builder in OBSERVED_BUILDERS.items():
+        recs = builder(case)
+        observed_records.extend(recs)
+        manifest[group] = ("present"
+                           if any(r.availability == "present" for r in recs)
+                           else "missing")
+    by_field = {r.field: r for r in observed_records}
+    derived_records = build_derived(case, by_field)
+    return {
+        "case_id": case["case_id"],
+        "window_duration_s": case["window_duration_s"],
+        "manifest": manifest,
+        "evidence": observed_records + derived_records,
+    }
