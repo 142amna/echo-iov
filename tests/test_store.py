@@ -210,4 +210,12 @@ def test_empty_raw_sources_all_missing_no_crash():
     case = {"case_id": "c_x", "window_duration_s": 10, "raw": {"raw_sources": {}}}
     out = build_case_evidence(case)
     assert all(v == "missing" for v in out["manifest"].values())
-    assert all(r.availability == "missing" for r in out["evidence"])            
+    assert all(r.availability == "missing" for r in out["evidence"])
+
+def test_derived_keeps_empty_list_reason():
+    case = _derived_case()
+    d = {r.field: r for r in build_derived(case, _observed(case))}
+    assert d["indep_n_reports"].missing_reason == "empty_list"
+    assert d["indep_loss_mean"].missing_reason == "empty_list"
+    assert d["rssi_down_mean"].missing_reason == "empty_list"
+    assert d["indep_diff"].missing_reason == "input_missing"            

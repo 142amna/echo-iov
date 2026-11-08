@@ -193,7 +193,11 @@ def build_derived(case: dict, observed: dict) -> list:
 
     def val(field):
         r = observed[field]
-        return r.value if r.availability == "present" else None
+        if r.availability == "present":
+            return r.value
+        # An empty list must stay an empty list so the derived function
+        # reports "empty_list" instead of "field_absent".
+        return [] if r.missing_reason == "empty_list" else None
 
     wd = wd_loss_ratio(val("packets_overheard_received"),
                        val("packets_overheard_forwarded"))
