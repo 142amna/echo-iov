@@ -2,3 +2,5 @@ pydantic>=2
 pandas
 numpy
 pyyaml
+openai>=1.40
+python-dotenv>=1.0

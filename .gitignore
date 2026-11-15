@@ -224,3 +224,6 @@ data/raw/
 data/processed/
 
 scratch/
+
+# VS Code workspace settings (machine-specific)
+.vscode/
