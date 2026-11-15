@@ -38,8 +38,14 @@ class Invocation:
         self.c=context
         self.t=context.thresholds
         self.cache={}
+        # Private audit metadata for Stage 6 relevance (including unused OR arms).
+        # It changes neither rule predicates/results nor any agent evidence view.
+        self.operand_reads={}
+        self.active_rules=[]
 
     def operand(self,suffix):
+        for rid in self.active_rules:
+            self.operand_reads[rid].add(f"{self.c.case['case_id']}:{suffix}")
         r=self.c.record(suffix)
         eid=f"{self.c.case['case_id']}:{suffix}"
         def bad(reason): return Operand(None,[],{eid:reason})
@@ -135,6 +141,8 @@ class Invocation:
     def rule(self,rid):
         if rid in self.cache: return self.cache[rid]
         if rid not in RULES: raise ValueError('unknown rule: '+rid)
+        self.active_rules.append(rid)
+        self.operand_reads[rid]=set()
         t=self.t
         if rid in ('R-F1','R-B1'):
             out=evaluate_stage3_rule(self.c.case,rid,context=self.c)
@@ -156,6 +164,7 @@ class Invocation:
                         out['blockers'][f"{self.c.case['case_id']}:DERIVED.{field}"]=reason
             if rid=='R-B1':
                 from echo_iov.rules.engine import link_operands
+                self.operand_reads[rid].update(r.evidence_id for r, _ in link_operands(self.c) if r is not None)
                 out['alternative_evidence']=[[r.evidence_id] for r,valid in link_operands(self.c)
                                              if valid and r.value<=t.rssi_weak]
                 if out['required_evidence']: out['families']=['reported_conditions']
@@ -267,6 +276,11 @@ class Invocation:
                 summary=', '.join(f'{k}={v}' for k,v in sorted(out['value_summary'].items()))
                 out['explanation']+=' Inputs: '+summary+'.'
         self.cache[rid]=out
+        self.operand_reads[rid].update(out['required_evidence'])
+        self.operand_reads[rid].update(out['blockers'])
+        for dep in DEPS.get(rid,[]):
+            self.operand_reads[rid].update(self.operand_reads[dep])
+        self.active_rules.pop()
         return out
 
 

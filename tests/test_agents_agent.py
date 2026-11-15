@@ -43,7 +43,7 @@ def test_citing_evidence_outside_view_is_rejected_after_retry():
     res = agent.run_phase_a()
     assert not res.ok and res.error["code"] == "schema_violation"
     assert "was not given to MFAA" in res.error["message"]
-    assert ledger.llm_calls == 1 and ledger.retries == 1
+    assert ledger.llm_calls == 2 and ledger.retries == 1
 
 
 def test_retry_with_reason_then_success():
@@ -142,7 +142,10 @@ def test_phase_b_valid_challenge_logged():
           "dispute_type": "source_reliability", "disputed_rule": "R-B1",
           "evidence_ids": [E("DERIVED.rssi_down_mean")],   # cited by the shown claim
           "rationale": "Link evidence is reported by the node itself."}
-    agent, _, ledger, _ = make_agent("MFAA", [phase_b("MFAA", "challenge", ch)])
+    req = {"tool":"get_evidence_group", "args":{"group":"LINK","detail":"summary"}, "reason":"Check link"}
+    agent, _, ledger, _ = make_agent("MFAA", [phase_a("MFAA", [], [req]),
+                                            phase_a("MFAA", []),phase_b("MFAA", "challenge", ch)])
+    assert agent.run_phase_a().ok  # value must be delivered, not just mentioned
     assert agent.run_phase_b([VERIFIED_BNCA]).ok
     assert ledger.counts()["challenges"] == 1
 

@@ -99,7 +99,7 @@ def _verified(lay, **status_by_claim):
 
 
 def test_phase_b_with_supplied_verified_results():
-    lay, llm = layer(A_REPLIES + [phase_b("FAA"), phase_b("BNCA"),
+    lay, llm = layer(A_REPLIES + [phase_b("FAA"),
                                   phase_b("MFAA", "challenge", {
                                       "challenge_id": f"{CASE_ID}:MFAA:ch1",
                                       "target_claim_id": BNCA_LINK["claim_id"],
@@ -110,7 +110,7 @@ def test_phase_b_with_supplied_verified_results():
     lay.run_phase_a()
     challenges = lay.run_phase_b(_verified(lay), verified_by="MOCK-verifier")
     assert [c["challenge_id"] for c in challenges] == [f"{CASE_ID}:MFAA:ch1"]
-    assert lay.phase_b_actions() == {"FAA": "no_action", "BNCA": "no_action",
+    assert lay.phase_b_actions() == {"FAA": "no_action", "BNCA": "no_targets",
                                      "MFAA": "challenge"}
     assert lay.summary()["verified_by"] == "MOCK-verifier"
 
@@ -121,10 +121,8 @@ def test_phase_b_shows_only_verified_claims_of_others():
     results = _verified(lay, **{BNCA_LINK["claim_id"]: "rejected",
                                 MFAA_GAP["claim_id"]: "unevaluable"})
     lay.run_phase_b(results, verified_by="MOCK-verifier")
-    assert lay.phase_b_actions()["FAA"] == "no_targets"
-    shown = json.loads(llm.calls[-1]["messages"][-1]["content"]
-                       .split("Case data (JSON):\n", 1)[1])["verified_claims_of_other_agents"]
-    assert [c["claim_id"] for c in shown] == [FAA_OBS["claim_id"]]
+    assert lay.phase_b_actions() == {a: "no_targets" for a in ("FAA", "BNCA", "MFAA")}
+    assert len(llm.calls) == 4  # Phase A only, including the authorized tool follow-up.
 
 
 def test_phase_b_input_checks():

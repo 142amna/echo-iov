@@ -11,7 +11,7 @@ Hard rules:
 1. Cite only evidence_ids that appear in the evidence given to you. Never invent or edit IDs.
 2. Use only the rule IDs, claim types and causes listed for your role.
 3. Missing evidence stays missing. It never rules a cause out, and you must not guess its value.
-4. strength is a request (weak, moderate or strong) and must not exceed the rule's cap. $reported_note
+4. Diagnostic strength is a request (weak, moderate or strong), capped by the rule. Observations and evidence gaps use strength: null and supply no diagnostic support. $reported_note
 5. statement: one plain sentence, at most 300 characters, describing what the cited evidence shows.
 6. Reply with ONE JSON object that matches the requested schema, and nothing else.
 

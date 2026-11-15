@@ -1,10 +1,9 @@
 """Role configurations for FAA, BNCA and MFAA.
 
 One Agent class serves all three roles; only this data differs.
-Rule descriptions follow docs/FINAL_ARCHITECTURE.md section 6 and the agent
-table in section 7.1. They use the field names of the evidence store and give
-no threshold values and no rule outcomes: agents propose, the deterministic
-verifier checks.
+Rule descriptions follow C's implemented Stage 4 catalog. Prompts supply the
+frozen numerical policy separately, never private case-specific rule evaluations.
+Agents propose; the deterministic verifier checks.
 
 Evidence permissions are NOT defined here. They come from
 echo_iov.evidence.views (default views and REQUESTABLE), so there is exactly
@@ -58,18 +57,19 @@ FAA = Role(
     causes=frozenset({"none"}),
     rules=(
         RuleInfo("R-F1", "none", "none",
-                 "Size of the local loss. Uses wd_loss_ratio. Gives one band: low, "
-                 "intermediate, elevated or high. Observation only; supports no "
-                 "hypothesis. Not evaluable if packets_overheard_received is missing or 0."),
+                 "L=wd_loss_ratio. low if L<=loss_low; intermediate if loss_low<L<loss_mod; "
+                 "elevated if loss_mod<=L<loss_high; high if L>=loss_high. Observation only. "
+                 "Missing/invalid counters or received=0 make L unavailable, never zero loss."),
         RuleInfo("R-F2", "none", "none",
-                 "Do local and end-to-end loss agree? Uses wd_loss_ratio, e2e_loss_ratio, "
-                 "recon_gap and counters_consistent. Outcomes: consistent (small "
-                 "recon_gap), gap (more loss downstream than seen locally) or "
-                 "counters_inconsistent. Not evaluable if either loss figure is missing."),
+                 "Valid external integer counts with delivered>sent give counters_inconsistent "
+                 "even if local loss is missing. Otherwise valid L/E/C/G required: "
+                 "G=recon_gap=E-L; abs(G)<=recon gives consistent; G>recon gives gap; "
+                 "G < -recon gives reverse_gap. Zero sent otherwise makes comparison unavailable. Observation only."),
         RuleInfo("R-F3", "none", "none",
-                 "Does an independent watchdog agree with the local one? Uses indep_diff. "
-                 "Holds when the difference is small; does_not_hold means observers "
-                 "disagree. Not evaluable without a usable independent report."),
+                 "indep_diff<=agree gives agree; larger gives disagree. Requires valid local "
+                 "loss and at least one usable report. A skips missing/zero-denominator reports; "
+                 "any invalid included report makes the rule unavailable, not a filtered rival mean. "
+                 "All watchdog reports remain one overheard-forwarding family. Observation only."),
     ),
     must_not=("give or suggest a diagnosis",
               "write benign_explanation or malicious_pattern claims"),
@@ -78,27 +78,31 @@ FAA = Role(
 BNCA = Role(
     agent="BNCA",
     question="Can ordinary network conditions explain the observed loss?",
-    claim_types=frozenset({"benign_explanation", "evidence_gap"}),
+    claim_types=frozenset({"benign_explanation", "observation", "evidence_gap"}),
     causes=frozenset({"normal_operation", "link_degradation", "queue_congestion",
                       "mobility_route_instability", "none"}),
     rules=(
         RuleInfo("R-B1", "link_degradation", "moderate",
-                 "Weak link. Holds when the weaker of rssi_up_mean and rssi_down_mean "
-                 "(reported) is at or below the weak-RSSI threshold."),
+                 "Either valid reported RSSI mean<=rssi_weak supports a possible weak link. "
+                 "Both valid above gives false; one nonweak plus another unavailable is unknown. "
+                 "One known weak side suffices. Reported origin; moderate cap, not causal proof."),
         RuleInfo("R-B2", "none", "none",
-                 "Signs of congestion. Holds when both queue_occ_mean and "
-                 "queue_drop_percent are high. Observation only; supports no cause alone."),
+                 "queue_occ_mean>=qo AND queue_drop_percent>=qd, in percent. Known false "
+                 "operand makes conjunction false even if the other is unavailable; otherwise "
+                 "missing/invalid inputs remain unknown. Observation only; no congestion diagnosis."),
         RuleInfo("R-B3", "queue_congestion", "moderate",
-                 "Queue congestion explains the loss. Holds when R-B2 holds AND "
-                 "queue_drop_percent/100 is a large enough share of wd_loss_ratio."),
+                 "R-B2 true AND L=wd_loss_ratio>0 AND queue_drop_percent/100>=expl*L. "
+                 "B2 false or valid L=0 refutes. Provisional compatible-denominator heuristic: "
+                 "queue percentage producer/denominator/truthfulness unresolved; not causal proof. Moderate cap."),
         RuleInfo("R-B4", "mobility_route_instability", "weak",
-                 "Mobility/route instability. Holds when any of "
-                 "observed_route_change_count, speed_range or heading_change_max is high. "
-                 "Least reliable rule."),
+                 "observed_route_change_count>=rc OR speed_range>=spd OR heading_change_max>=head. "
+                 "Any known true suffices; all known false required for false, otherwise unknown. "
+                 "Speed range/circular heading change need two surviving valid samples. "
+                 "Weak indicator, not confirmed route failure; direct route count adds no family."),
         RuleInfo("R-B5", "normal_operation", "strong",
-                 "Normal operation. Holds when wd_loss_ratio is low. Strong only if "
-                 "e2e_loss_ratio is also low and counters_consistent is true; otherwise "
-                 "moderate."),
+                 "L<=loss_low supports normal operation. corroborated/strong only if valid "
+                 "counters_consistent=true and E<=loss_low; else local_only/moderate, including "
+                 "missing, inconsistent or disagreeing external evidence. L>loss_low false; unavailable L unknown."),
     ),
     must_not=("claim a cause whose required evidence is missing",
               "treat missing evidence as ruling a cause out",
@@ -114,18 +118,23 @@ MFAA = Role(
                       "adverse_history", "none"}),
     rules=(
         RuleInfo("R-M1", "blackhole_pattern", "strong",
-                 "Loss band (R-F1) is high AND local/end-to-end loss are consistent "
-                 "(R-F2) AND the weak-link (R-B1) and congestion (R-B2/R-B3) checks were "
-                 "evaluated and do not hold. Without end-to-end counters: cap moderate."),
+                 "F1 high AND B1/B2/B3 all false AND F2 consistent: full/strong aggregate "
+                 "blackhole-consistent pattern, not intent. no_external/moderate only when "
+                 "external missing/zero denominator alone prevents F2, other prerequisites satisfied. "
+                 "Invalid external data never qualifies; known gaps/inconsistency refute. "
+                 "Missing benign checks exclude nothing. B4 is not an M1 prerequisite."),
         RuleInfo("R-M2", "unexplained_partial_loss", "strong",
-                 "Loss band (R-F1) is elevated AND R-F2 consistent AND weak-link (R-B1), "
-                 "queue (R-B3) and mobility (R-B4) checks were evaluated and do not hold. "
-                 "Aggregate pattern only; not per-flow detection. If any benign check "
-                 "is not evaluable: cap weak."),
+                 "F1 elevated AND F2 consistent AND B1/B3/B4 all false: full/strong. "
+                 "benign_checks_missing/weak only if F1/F2 satisfy and benign unknowns are "
+                 "solely absent/empty/zero-denominator inputs, with no benign check true. "
+                 "Invalid inputs remain unknown, not degraded support. Missing checks exclude "
+                 "nothing. Aggregate partial loss only, no per-flow or persistence inference."),
         RuleInfo("R-M3", "adverse_history", "weak",
-                 "Adverse history. Holds when historical_reputation_score is low or "
+                 "With use_history=true: historical_reputation_score<=rep OR "
                  "historical_por_summary is previous_warning or previous_dispute. "
-                 "Weak prior only; can never support a malicious conclusion alone."),
+                 "Either known adverse branch suffices; both valid nonadverse needed for false. "
+                 "use_history=false disables the rule with no support. Weak history prior only; "
+                 "never independent current-window proof or standalone accusation."),
     ),
     must_not=("claim a malicious pattern from loss alone",
               "count a benign check that is not evaluable as ruled out",

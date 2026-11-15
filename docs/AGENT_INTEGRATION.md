@@ -1,9 +1,85 @@
-# AGENT_INTEGRATION.md — connecting the FAA / BNCA / MFAA agent layer
+## Stage 6 current integration (15 November 2026)
 
-**Status:** agent layer complete and tested with scripted model replies, a synthetic case and mock deterministic components. Not yet run against real data, the real verifier/resolver/coordinator, or (beyond configuration) the live model.
-**Contracts followed:** `TEAM_INTERFACES.md` schema_version 0.1 (sections 2, 3, 6, 7, 9, 10, 11).
+The bounded resolver is `echo_iov.challenge_resolution.ChallengeResolver(t)`.
+Use the **same threshold instance** for agents, ClaimVerifier and ChallengeResolver.
+The resolver protocol now additionally requires trusted positional Phase B owners
+(`submitting_agents`), Phase A owners (`claim_submitting_agents`), frozen
+`initial_visible_ids`, actual challenger `visible_ids`, `shown_claim_ids` and
+`thresholds`. The workflow supplies them independently of claim/challenge text.
+External implementations of the previous protocol must accept these keywords.
+
+Only other agents' accepted, nonduplicate diagnostic claims are Phase B targets;
+observations/gaps are excluded. No targets means no Phase B request. This changes
+the original scripted demo to six total requests, zero retries, one tool request
+and one challenge (BNCA: no_targets). References still grant no evidence delivery.
+The four challenge outcomes are confirmed_reject, confirmed_downgrade,
+not_confirmed and invalid. A correct initial verifier commonly leaves no effect.
+
+The workflow retains `initial_verifier_results` separately from final claim/challenge
+`verifier_results`. Resolver deltas include strength-only and family-accounting
+changes. Identical replays are idempotent; conflicting IDs/extra submissions are
+invalid with a protocol issue. Caps merge absolutely, rejection wins and no claim
+can be upgraded. A1 bypasses resolution. The full coordinator remains Stage 7;
+scripted real-verifier/resolver integration still uses a MOCK coordinator.
+
+Current available offline suite: 556 passed, 5 skipped, 2 deselected, SDK module
+excluded; focused Stage 5/6: 146 passed. See the
+[local Stage 6 record](../../member-c-docs/STAGE_6_IMPLEMENTATION.md).
+The [repository snapshot](../member-c-docs/STAGE_6_IMPLEMENTATION.md) resolves after
+the sibling-document copy step in the push guide. Earlier not-implemented notices
+below are historical.
 
 ---
+
+# AGENT_INTEGRATION.md — connecting the FAA / BNCA / MFAA agent layer
+
+**Status:** agent layer tested with scripted replies and synthetic evidence. Stage 5 tests now connect the real catalog verifier with a MOCK coordinator. Real-data/model integration and the full resolver/coordinator remain pending.
+**Contracts followed:** `TEAM_INTERFACES.md` schema_version 0.1 (sections 2, 3, 6, 7, 9, 10, 11).
+
+**B-C integration update (15 November 2026):** local compatibility revision
+`bc-claims-1` extends that draft with null observation/gap strength and structured
+`rule_outcome`/`rule_variant`. Observations require a category for F1/F2/F3/B2;
+diagnostic B5/M1/M2 require a named variant. BNCA observation is permitted only
+for B2. Schema/prompt guards do not verify numerical truth. See
+[`member-c-docs/B_C_COMPATIBILITY_STEP_1.md`](../../member-c-docs/B_C_COMPATIBILITY_STEP_1.md)
+for exact shapes, tests and remaining compatibility work. The original B1-only
+verifier does not accept extended model_dump dictionaries; a real connection still
+requires Stage 5. No shared schemas.py version was published by this local update.
+
+**Pre–Stage 5 compatibility complete:** prompts now include a whitelist projection
+of frozen rule settings/units/config ID/history setting (no calibration audit or
+private rule results). AgentLayer/Agent/run_case accept optional validated
+`thresholds`; omission loads config/thresholds.yaml once per layer. The real verifier
+adapter must use the same settings. `phase_a_visible_ids` preserves initial exposure;
+shared_claim_ids/shared_reference_ids record Phase B references without expanding
+visible evidence. Challenges must cite delivered evidence, otherwise no_action.
+`llm_calls` now counts all actual requests including retries; initial_llm_calls and
+retries partition that total, and the limit of 9 applies to total requests. This
+changes the prior budget interpretation; no extra paid requests were made.
+
+---
+
+## Stage 5 verifier integration (15 November 2026)
+
+The local catalog verifier is implemented in `echo_iov.claim_verification`.
+Construct `ClaimVerifier(t)` and pass the **same** validated threshold instance
+as `run_case(..., thresholds=t)`. The verifier protocol now receives positional
+`submitting_agents` from trusted Phase A turn keys and the shared `thresholds`
+instance. Claim text does not authenticate its sender. Initial verification still
+uses `phase_a_visible_ids`; references in shared claims grant no evidence access.
+External implementations of the older verifier protocol must accept these inputs.
+
+The workflow rejects duplicate IDs before any ID-keyed reconstruction. The core
+verifier returns ordered per-claim results, checks all eleven rules and structured
+outcomes/variants, and marks duplicates, positive families and family representatives.
+Rejected/unevaluable claims and observations/gaps cannot add diagnostic support.
+Hidden MFAA dependency proofs remain unsupported under unchanged permissions.
+
+The full challenge resolver/coordinator remain later-stage work. Existing demos
+still explicitly use mock verification; scripted Stage 5 tests connect the real
+verifier to B's workflow with a MOCK coordinator, not a completed FULL/A1 system.
+See [Stage 5 record](../../member-c-docs/STAGE_5_IMPLEMENTATION.md) for API,
+reproduction commands and limits. Earlier B1-only statements above are historical.
 
 ## 0. Quick start
 
@@ -49,7 +125,7 @@ ECHO_ALLOW_LIVE=1 python scripts/demo_agents.py --live --agents FAA
 ECHO_ALLOW_LIVE=1 python scripts/demo_agents.py --live --phase-b
 ```
 
-Without `ECHO_ALLOW_LIVE=1` the live demo refuses to start; without a key it stops with instructions. Budget per run (`config/budgets.yaml`): at most 9 LLM calls, each with at most 1 retry. Measured cost on the synthetic case: about US$0.002 for all three agents plus Phase B. Phase B in the demo uses **MOCK** verification, and the demo never produces a diagnosis.
+Without `ECHO_ALLOW_LIVE=1` the live demo refuses to start; without a key it stops with instructions. Budget per run (`config/budgets.yaml`): at most 9 total LLM requests including retries, with at most 1 retry per call subject to that total. Previously reported synthetic smoke-test cost was about US$0.002 for all three agents plus Phase B; no live cost was measured for these compatibility edits. Phase B in the demo uses **MOCK** verification, and the demo never produces a diagnosis.
 
 ---
 
@@ -68,7 +144,8 @@ Without `ECHO_ALLOW_LIVE=1` the live demo refuses to start; without a key it sto
 |---|---|
 | `src/echo_iov/agents/workflow.py` | `prepare_case`, `AgentLayer` (`run_phase_a`, `run_phase_b`, `outputs`, `summary`), strict `run_case` |
 | `src/echo_iov/agents/agent.py` | One `Agent` class; Python permission guard; retries; per-case call ledger |
-| `src/echo_iov/agents/roles.py` | Role data: question, rule descriptions (no thresholds, no outcomes), allowed claim types and causes |
+| `src/echo_iov/agents/roles.py` | Role data: question, exact rule descriptions with policy parameter names, allowed claim types and causes; no private case rule evaluations |
+| `src/echo_iov/agents/policy.py` | Whitelist public frozen settings/units/history/config ID; no audit or case-evidence payload |
 | `src/echo_iov/agents/prompts.py`, `prompts/*.md` | Prompt rendering; every message passes `check_no_leakage` |
 | `src/echo_iov/agents/contracts.py` | **Provisional** Pydantic copies of section 9; replace with the shared `schemas.py` when it exists |
 | `src/echo_iov/agents/llm_client.py` | `make_openrouter_client()` (shared client), `OpenRouterClient`, `FakeLLM` |
@@ -107,7 +184,11 @@ layer.summary()                      # all of the above + model settings, counts
 
 Per agent, `outputs()[agent]["phase_a"]` is one of `{"status": "ok", "output": PhaseAOutput}`, `{"status": "failed", "error": {...}}` or `{"status": "not_run"}`. `run_phase_a(agents=("FAA",))` runs a subset; `stop_on_error=True` stops at the first failure (used by `run_case`).
 
-**Visible evidence IDs (verifier check V2).** `visible_ids()[agent]` is exactly: the agent's default view (`views.view_for`) plus records returned by its granted `get_evidence_group` calls, plus (after Phase B) the evidence IDs cited in the verified claims it was shown. The guard already rejects any citation outside this set; the verifier should still check it.
+**Visible evidence IDs (verifier check V2).** `visible_ids()[agent]` contains the
+default view and granted tool-response records only. Phase B references do not add
+IDs to this set. `phase_a_visible_ids` preserves the initial verification boundary;
+shared claim/reference IDs are reported separately. The real verifier must still
+check case, exposure, relevance and complete proof independently of agent guards.
 
 **`unevaluable_rules[].missing_inputs`.** Each entry must be an evidence ID in the agent's visible set (the same rule as `evidence_ids`). Genuinely missing evidence still has a registry record (`availability: "missing"`), so it can be named; anything else, including invented IDs and real IDs outside the view, is rejected with one identical message that does not reveal whether a hidden ID exists. If an agent lists a record it holds with `availability: "present"`, the turn is **not** rejected but gets a `warnings` entry (also a `guard_warning` trace event), because the rule catalog also reports present-but-invalid inputs (`invalid_input`) in `missing_inputs`. Whether agents may report invalid inputs this way is an open contract question.
 
@@ -116,14 +197,16 @@ Error codes come from section 2 `ErrorCode`: `invalid_json`, `schema_violation` 
 ## 5. Phase B (optional) with externally supplied verified results
 
 ```python
-results = verifier.verify_claims(layer.claims, visible_ids=layer.visible_ids(),
-                                 case_evidence=case_evidence)        # section 10.1 dicts
+results = verifier.verify_claims(layer.claims, visible_ids=layer.phase_a_visible_ids,
+                                 case_evidence=case_evidence,
+                                 submitting_agents=layer.claim_senders,
+                                 thresholds=layer.thresholds)        # section 10.1 dicts
 challenges = layer.run_phase_b(results, verified_by=verifier.name)
 layer.phase_b_actions()     # {"FAA": "no_action" | "challenge" | "no_targets" | "failed", ...}
 ```
 
 - Each result needs `target_id`, `status`, `effective_strength`, `validated_evidence_ids`.
-- An agent sees only the **other** agents' claims with status `accepted` or `accepted_downgraded`, showing only `validated_evidence_ids`. An agent with nothing to see makes no LLM call (`no_targets`).
+- An agent sees only the **other** agents' nonduplicate diagnostic claims with status `accepted` or `accepted_downgraded`, showing only `validated_evidence_ids`. An agent with nothing to see makes no LLM call (`no_targets`).
 - One round only. `verified_by` is required and stored in `summary()["verified_by"]`, so mock-verified runs stay identifiable.
 - Returned challenges are section 9.3 objects plus an `agent` key.
 
@@ -133,51 +216,52 @@ Defined in `agents/interfaces.py`; all data are plain dicts in the section 9/10 
 
 | Interface | Call | Must return |
 |---|---|---|
-| `Verifier` | `verify_claims(claims, *, visible_ids, case_evidence)` | One VerifierResult per claim, **same order** (`target_type: "claim"`) |
-| `ChallengeResolver` | `resolve(challenges, *, claims, claim_results, visible_ids, case_evidence)` | One VerifierResult per challenge (`target_type: "challenge"`, `challenge_outcome` set) plus a fresh result for each claim whose status changed. Never raises a claim's strength. |
+| `Verifier` | `verify_claims(claims, *, visible_ids, case_evidence, submitting_agents, thresholds)` | One VerifierResult per claim, **same order** (`target_type: "claim"`) |
+| `ChallengeResolver` | `resolve(challenges, *, claims, claim_results, visible_ids, case_evidence, submitting_agents, claim_submitting_agents, initial_visible_ids, shown_claim_ids, thresholds)` | One VerifierResult per challenge (`target_type: "challenge"`, `challenge_outcome` set) plus a fresh result for each claim whose status, strength or accounting changed. Never raises a claim's strength. |
 | `Coordinator` | `coordinate(claims, verifier_results, *, case_evidence, trace_id, execution_error=None)` | CoordinatorResult (section 10.2). With `execution_error`: `status: "execution_failed"`, `decision_row: "D0"`. |
 
 `run_case(case_evidence, llm=..., verifier=..., resolver=..., coordinator=..., budgets=..., config="FULL"|"A1", repetition=1, seed=1)` wires everything with strict failure handling: any agent, verifier or resolver failure gives `execution_failed` (row D0), and the case is never dropped. `A1` skips Phase B; `FULL` requires a resolver.
 
 ## 7. Connecting the real deterministic components
 
-The rule catalog, verifier and coordinator currently use a different call shape (`DecisionContext(case, visible_ids, thresholds)`). Connect them with one adapter module; no agent code changes. Sketch:
+The implemented verifier adapter is `echo_iov.claim_verification.ClaimVerifier`.
+Load one validated configuration and inject that same instance into both the
+adapter and agent layer:
 
 ```python
-from echo_iov.rules.context import DecisionContext
+from echo_iov.claim_verification import ClaimVerifier
 from echo_iov.rules.config import load_thresholds
-from echo_iov import verifier as real_verifier
 
-class RealVerifier:
-    name = "verifier"
-    def __init__(self, thresholds_path="config/thresholds.yaml"):
-        self.thresholds = load_thresholds(thresholds_path)
-    def verify_claims(self, claims, *, visible_ids, case_evidence):
-        ctx = DecisionContext(case_evidence, visible_ids, self.thresholds)
-        out = []
-        for agent in ("FAA", "BNCA", "MFAA"):            # verify per submitting agent,
-            mine = [c for c in claims if c["agent"] == agent]
-            out += real_verifier.verify_claims(mine, context=ctx, submitting_agent=agent)
-        order = {c["claim_id"]: i for i, c in enumerate(claims)}
-        return sorted(out, key=lambda r: order[r["target_id"]])   # keep claim order
+t = load_thresholds('config/thresholds.yaml')
+verifier = ClaimVerifier(t)
+# Supply thresholds=t as well when calling run_case with this verifier.
 ```
 
-Equivalent adapters wrap the challenge resolver (not yet written) and `coordinator.coordinate(claims, final_results, context=..., execution_error=...)`.
+`run_case` passes trusted Phase A turn owners as `submitting_agents`, initial
+`phase_a_visible_ids` and its `thresholds` instance. The adapter verifies the
+whole batch once and preserves input order. Do not derive trusted sender identity
+by grouping claims on their own agent field. See the Stage 5 implementation record
+for direct calls, proof/annotation semantics and result extensions.
+
+The original per-role adapter sketch has been replaced: it could not authenticate
+senders or perform whole-batch overlap accounting. Challenge resolution and full
+coordination still need their own implementations; the Stage 3 coordinator remains
+a bounded demonstration.
 
 ## 8. Known gaps and contract mismatches
 
-| Item | Effect on agents | Needed from |
-|---|---|---|
-| Rules/verifier/coordinator not on `main` | Real end-to-end runs not possible yet | Merge of the rules branch |
-| Verifier accepts only BNCA `R-B1` claims | All FAA/MFAA claims would be rejected | Full verifier |
-| No challenge resolver | `FULL` cannot run for real; `A1` can | Resolver implementation |
-| Coordinator lacks D1–D3 | No `malicious_consistent` outcome possible | Full coordinator |
-| `schemas.py` missing | Agents use provisional `contracts.py` | Shared schema module |
-| Verifier requires `unevaluable_rules == []`; section 9.2 example fills it | Agents may fill it (contract) and be rejected | Team decision |
-| Docs say `queue_drop_pct`; code uses `queue_drop_percent` (group `QUEUE`) | Agents use the code's name | Docs update |
-| `evidence_gap` claims: basis not specified in the contract | Prompts use `basis: "observed"` | Confirm with the verifier |
-| Docs describe local Ollama and zero API cost | Model is OpenRouter; record token cost | Docs update |
-| `evaluate_rule` listed in section 7 but not implemented | Requests for it are denied and logged | Intentionally not used |
+| Item | Current status / remaining work |
+|---|---|
+| Full verifier | Implemented locally on integration/b-c; synthetic/scripted tests connect the real verifier to B's workflow. No main merge or real-model integration is claimed. |
+| Challenge resolver | Implemented locally; trusted sender/delivery/configuration adapter and deterministic effects. Full coordinator/SDK integration still pending. |
+| Full coordinator | Stage 7 remains; the Stage 3 coordinator lacks D1-D3. A complete A1 diagnosis still requires this work. |
+| Shared schemas.py | Still absent; local agent contracts and verifier result extensions require D integration. |
+| MFAA dependency access | Strict initial delivery checks remain; hidden proofs can be unevaluable. No access expansion is implemented. |
+| Unevaluable annotations | Stage 5 checks precise authoritative blockers; false or inaccessible annotations cannot justify claims. |
+| Queue naming/meaning | Code uses QUEUE.queue_drop_percent; source/denominator interpretation remains provisional. |
+| Evidence gaps | Null strength, observed basis, exact delivered blockers, no diagnostic contribution. |
+| Model/API plan | OpenRouter remains explicit; no live model/SDK integration or model benchmark was performed here. |
+| evaluate_rule tool | Not implemented; requests remain denied. Verification uses private Python rule evaluation. |
 
 ## 9. Testing
 

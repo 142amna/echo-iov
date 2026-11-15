@@ -12,10 +12,19 @@ def E(suffix):
 def claim(agent, n, **kw):
     base = {"claim_id": f"{CASE_ID}:{agent}:{n}", "case_id": CASE_ID, "agent": agent,
             "claim_type": "observation", "hypothesis": "none", "cause": "none",
-            "basis": "observed", "rule_id": "R-F1", "strength": "moderate",
+            "basis": "observed", "rule_id": "R-F1", "strength": None,
+            "rule_outcome": "intermediate", "rule_variant": None,
             "evidence_ids": [E("DERIVED.wd_loss_ratio")],
             "statement": "Local loss is about one quarter.", "unevaluable_rules": []}
-    return {**base, **kw}
+    result = {**base, **kw}
+    if result['claim_type'] in ('benign_explanation', 'malicious_pattern'):
+        if 'strength' not in kw: result['strength'] = 'moderate'
+        if 'rule_outcome' not in kw: result['rule_outcome'] = None
+        if 'rule_variant' not in kw:
+            result['rule_variant'] = {'R-B5':'local_only','R-M1':'full','R-M2':'full'}.get(result['rule_id'])
+    elif result['claim_type'] == 'evidence_gap':
+        if 'rule_outcome' not in kw: result['rule_outcome'] = None
+    return result
 
 
 def phase_a(agent, claims=(), requests=()):

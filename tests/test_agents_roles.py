@@ -16,7 +16,7 @@ def test_rule_subsets_are_disjoint_and_match_catalog():
 
 def test_claim_types_per_section_7_1():
     assert ROLES["FAA"].claim_types == {"observation", "evidence_gap"}
-    assert ROLES["BNCA"].claim_types == {"benign_explanation", "evidence_gap"}
+    assert ROLES["BNCA"].claim_types == {"benign_explanation", "observation", "evidence_gap"}
     assert ROLES["MFAA"].claim_types == {"malicious_pattern", "evidence_gap"}
 
 

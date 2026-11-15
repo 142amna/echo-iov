@@ -43,7 +43,7 @@ def _claim(agent, n, **kw):
 def scripted_replies(phase_b: bool) -> list:
     """Canned replies in the exact order the layer asks: FAA, BNCA, MFAA (x2)."""
     faa = _claim("FAA", 1, claim_type="observation", hypothesis="none", cause="none",
-                 basis="observed", rule_id="R-F2",
+                 basis="observed", rule_id="R-F2", strength=None, rule_outcome="consistent",
                  evidence_ids=[_e("DERIVED.wd_loss_ratio"), _e("DERIVED.e2e_loss_ratio"),
                                _e("DERIVED.recon_gap")],
                  statement="Local and end-to-end loss figures are close to each other.")
@@ -54,7 +54,7 @@ def scripted_replies(phase_b: bool) -> list:
     mfaa_req = {"tool": "get_evidence_group", "args": {"group": "LINK", "detail": "summary"},
                 "reason": "A weak link would be a benign explanation; check it first."}
     mfaa = _claim("MFAA", 1, claim_type="evidence_gap", hypothesis="none", cause="none",
-                  basis="observed", rule_id="R-M2",
+                  basis="observed", rule_id="R-M2", strength=None,
                   evidence_ids=[_e("DERIVED.rssi_down_mean")],
                   statement="Link evidence is available; queue and mobility were not checked.")
     turn = lambda agent, claims, reqs=(): json.dumps(  # noqa: E731
@@ -65,7 +65,7 @@ def scripted_replies(phase_b: bool) -> list:
     if phase_b:
         no_action = lambda a: json.dumps({"agent": a, "case_id": CASE_ID,  # noqa: E731
                                           "action": "no_action", "challenge": None})
-        replies += [no_action("FAA"), no_action("BNCA"), json.dumps({
+        replies += [no_action("FAA"), json.dumps({
             "agent": "MFAA", "case_id": CASE_ID, "action": "challenge",
             "challenge": {"challenge_id": f"{CASE_ID}:MFAA:ch1",
                           "target_claim_id": bnca["claim_id"],
@@ -110,8 +110,8 @@ def main():
             llm = make_openrouter_client()       # reads the key; sends nothing
         except (MissingAPIKeyError, ConfigError) as e:
             sys.exit(f"Live demo not started: {e}")
-        print(f"Live run: at most {budgets.max_llm_calls_per_case} LLM calls, each with at "
-              f"most {budgets.max_retries_per_call} retry (config/budgets.yaml).",
+        print(f"Live run: at most {budgets.max_llm_calls_per_case} total LLM requests including retries; "
+              f"at most {budgets.max_retries_per_call} retry per call within that total (config/budgets.yaml).",
               file=sys.stderr)
         mode = "LIVE OpenRouter model output"
     else:

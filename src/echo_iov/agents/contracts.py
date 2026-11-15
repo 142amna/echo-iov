@@ -1,9 +1,9 @@
 """PROVISIONAL Pydantic models for agent outputs.
 
-Copied field-for-field from docs/TEAM_INTERFACES.md (schema_version 0.1):
-section 2 (enums), section 3 (ID formats) and section 9 (agent outputs).
-Replace with imports from the shared src/echo_iov/schemas.py once it exists.
-Do not add fields here that the team contract does not have.
+Based on TEAM_INTERFACES 0.1, with approved B-C integration extensions:
+nullable observation/gap strength and structured rule outcome/variant.
+See member-c-docs/B_C_APPROVED_RESOLUTIONS_AND_SEQUENCE.md.
+Shared schemas.py remains absent; this is not a published shared schema version.
 """
 
 import re
@@ -12,6 +12,19 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_VERSION = "0.1"
+COMPATIBILITY_REVISION = "bc-claims-1"
+
+OBSERVATION_OUTCOMES = {
+    "R-F1": {"low", "intermediate", "elevated", "high"},
+    "R-F2": {"consistent", "gap", "reverse_gap", "counters_inconsistent"},
+    "R-F3": {"agree", "disagree"},
+    "R-B2": {"congestion_signs", "no_congestion_signs"},
+}
+DIAGNOSTIC_VARIANTS = {
+    "R-B5": {"local_only", "corroborated"},
+    "R-M1": {"full", "no_external"},
+    "R-M2": {"full", "benign_checks_missing"},
+}
 
 # ---- Section 2 enums (exact strings) ----
 AgentId = Literal["FAA", "BNCA", "MFAA", "SINGLE"]
@@ -63,7 +76,12 @@ class Claim(_Strict):
     cause: Cause
     basis: Basis
     rule_id: str
-    strength: Strength
+    strength: Optional[Strength]
+    rule_outcome: Optional[Literal["low", "intermediate", "elevated", "high",
+        "consistent", "gap", "reverse_gap", "counters_inconsistent", "agree",
+        "disagree", "congestion_signs", "no_congestion_signs"]] = None
+    rule_variant: Optional[Literal["standard", "local_only", "corroborated",
+        "full", "no_external", "benign_checks_missing"]] = None
     evidence_ids: list[str]
     statement: str = Field(max_length=STATEMENT_MAX)
     unevaluable_rules: list[UnevaluableRule]
@@ -72,6 +90,27 @@ class Claim(_Strict):
     def _ids(self):
         if not claim_id_ok(self.claim_id, self.case_id, self.agent):
             raise ValueError("claim_id must be '{case_id}:{agent}:{n}'")
+        if self.claim_type in ("observation", "evidence_gap"):
+            if (self.strength, self.hypothesis, self.cause, self.basis) != (None, "none", "none", "observed"):
+                raise ValueError("observations/gaps require null strength, none hypothesis/cause and observed basis")
+            if self.claim_type == "observation":
+                if self.rule_outcome not in OBSERVATION_OUTCOMES.get(self.rule_id, set()):
+                    raise ValueError("observation needs a catalogued rule_outcome for its rule")
+                if self.rule_variant not in (None, "standard"):
+                    raise ValueError("observation variant must be standard or omitted")
+            elif self.rule_outcome is not None or self.rule_variant is not None:
+                raise ValueError("a gap cannot assert a rule outcome or diagnostic variant")
+        else:
+            expected = "benign" if self.claim_type == "benign_explanation" else "malicious_consistent"
+            if self.strength is None or self.hypothesis != expected or self.cause == "none" or self.basis != "inferred":
+                raise ValueError("diagnostic claims need a strength request, matching hypothesis/cause and inferred basis")
+            if self.rule_outcome is not None:
+                raise ValueError("diagnostic claims use rule_variant, not observation outcomes")
+            allowed = DIAGNOSTIC_VARIANTS.get(self.rule_id)
+            if allowed and self.rule_variant not in allowed:
+                raise ValueError("this diagnostic rule requires an explicit catalogued rule_variant")
+            if not allowed and self.rule_variant not in (None, "standard"):
+                raise ValueError("diagnostic variant must be standard or omitted for this rule")
         return self
 
 

@@ -4,7 +4,7 @@ OpenRouterClient uses the official OpenAI Python SDK pointed at OpenRouter.
 FakeLLM returns scripted replies for tests; it never touches the network.
 
 Each complete() call makes exactly ONE attempt. Retry policy and call counting
-live in agent.py so every attempt is counted and logged in one place.
+live in agent.py; its total request budget includes retries.
 The API key is read from the environment and is never logged or returned.
 """
 

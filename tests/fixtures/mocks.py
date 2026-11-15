@@ -17,7 +17,7 @@ class MockVerifier:
         self.raise_error = raise_error
         self.calls = []
 
-    def verify_claims(self, claims, *, visible_ids, case_evidence):
+    def verify_claims(self, claims, *, visible_ids, case_evidence, submitting_agents=None, thresholds=None):
         self.calls.append({"claims": claims, "visible_ids": visible_ids})
         if self.raise_error:
             raise RuntimeError("mock verifier failure")
@@ -44,7 +44,9 @@ class MockResolver:
         self.outcome = outcome
         self.calls = []
 
-    def resolve(self, challenges, *, claims, claim_results, visible_ids, case_evidence):
+    def resolve(self, challenges, *, claims, claim_results, visible_ids, case_evidence,
+                submitting_agents=None, claim_submitting_agents=None,
+                initial_visible_ids=None, shown_claim_ids=None, thresholds=None):
         self.calls.append(challenges)
         out = []
         by_id = {r["target_id"]: r for r in claim_results}

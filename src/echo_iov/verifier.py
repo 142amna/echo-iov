@@ -1,4 +1,4 @@
-﻿"""Provisional basic diagnostic verifier, restricted to BNCA R-B1. V7 deferred."""
+"""Stage 5 entry point with the preserved Stage 3 B1 demo compatibility path."""
 import re
 from echo_iov.rules.engine import evaluate_rule, link_operands
 
@@ -7,7 +7,15 @@ KEYS = {'claim_id', 'case_id', 'agent', 'claim_type', 'hypothesis', 'cause', 'ba
 STRENGTH = {'weak': 0, 'moderate': 1, 'strong': 2}
 
 
-def verify_claims(claims, *, context, submitting_agent='BNCA'):
+def verify_claims(claims, *, context, submitting_agent='BNCA', submitting_agents=None):
+    from echo_iov.rules.config import Thresholds
+    if isinstance(context.thresholds, Thresholds):
+        from echo_iov.claim_verification import verify_batch
+        return verify_batch(claims, context=context, submitting_agents=submitting_agents)
+    return verify_stage3_claims(claims, context=context, submitting_agent=submitting_agent)
+
+
+def verify_stage3_claims(claims, *, context, submitting_agent='BNCA'):
     """submitting_agent is authenticated caller metadata, never read from claim text."""
     results = []
     for c in claims:

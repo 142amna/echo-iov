@@ -23,6 +23,7 @@ from echo_iov.agents.config import Budgets
 from echo_iov.agents.contracts import PhaseAOutput, PhaseBOutput
 from echo_iov.agents.llm_client import LLMClient
 from echo_iov.agents.roles import ROLES, Role
+from echo_iov.agents.policy import resolve_thresholds
 from echo_iov.data.leakage_guard import LeakageError
 
 ALL_RULE_IDS = frozenset(r for role in ROLES.values() for r in role.rule_ids)
@@ -49,15 +50,15 @@ class CaseLedger:
         return round(time.perf_counter() - self.started, 3)
 
     def take_call(self, is_retry: bool) -> None:
+        if self.llm_calls >= self.max_llm_calls:
+            raise BudgetExceeded(f"max {self.max_llm_calls} total LLM requests per case, including retries")
+        self.llm_calls += 1
         if is_retry:
             self.retries += 1
-            return
-        if self.llm_calls >= self.max_llm_calls:
-            raise BudgetExceeded(f"max {self.max_llm_calls} LLM calls per case")
-        self.llm_calls += 1
 
     def counts(self) -> dict:
         return {"llm_calls": self.llm_calls, "tool_calls": self.tool_calls,
+                "initial_llm_calls": self.llm_calls - self.retries,
                 "retries": self.retries,
                 "challenges": sum(1 for e in self.events if e["type"] == "challenge")}
 
@@ -77,13 +78,17 @@ class TurnResult:
 
 class Agent:
     def __init__(self, role: Role, *, llm: LLMClient, backend, budgets: Budgets,
-                 ledger: CaseLedger, case_id: str, window_duration_s, seed: Optional[int]):
+                 ledger: CaseLedger, case_id: str, window_duration_s, seed: Optional[int],
+                 thresholds=None):
         self.role = role
         self.agent = role.agent
         self.llm, self.backend, self.budgets, self.ledger = llm, backend, budgets, ledger
         self.case_id, self.window_duration_s, self.seed = case_id, window_duration_s, seed
+        self.thresholds = resolve_thresholds(thresholds)
         self._evidence = list(backend.default_view(self.agent))   # records received
         self.visible_ids = {r.evidence_id for r in self._evidence}
+        self.shared_claim_ids = set()
+        self.shared_reference_ids = set()
 
     # ------------------------------------------------------------ Phase A
     def run_phase_a(self) -> TurnResult:
@@ -92,7 +97,8 @@ class Agent:
             msgs = prompts.phase_a_messages(
                 self.role, case_id=self.case_id, window_duration_s=self.window_duration_s,
                 manifest=manifest, evidence=self._evidence,
-                max_tool_calls=self.budgets.max_tool_calls_per_agent)
+                max_tool_calls=self.budgets.max_tool_calls_per_agent,
+                thresholds=self.thresholds)
         except LeakageError as e:
             return TurnResult(self.agent, "A", error={"code": "schema_violation",
                                                       "message": f"leakage: {e}"})
@@ -144,6 +150,12 @@ class Agent:
                 v.append(f"{c.claim_id}: cause {c.cause} not allowed for {self.agent}")
             if c.rule_id not in self.role.rule_ids:
                 v.append(f"{c.claim_id}: rule {c.rule_id} not in {self.agent}'s rules")
+            info = next((r for r in self.role.rules if r.rule_id == c.rule_id), None)
+            if info and c.claim_type != "evidence_gap":
+                expected = ("observation" if info.supports == "none" else
+                            "benign_explanation" if self.agent == "BNCA" else "malicious_pattern")
+                if c.claim_type != expected:
+                    v.append(f"{c.claim_id}: {c.rule_id} requires claim_type {expected}")
             for eid in c.evidence_ids:
                 if eid not in self.visible_ids:
                     v.append(f"{c.claim_id}: evidence {eid} was not given to {self.agent}")
@@ -177,16 +189,20 @@ class Agent:
             if c["agent"] == self.agent or c["status"] not in VERIFIED_STATUSES:
                 raise ValueError("Phase B may only show other agents' verified claims")
         targets = {c["claim_id"] for c in others_verified}
-        # Evidence cited in a shown verified claim counts as visible (verifier V2).
+        # References in another claim do not deliver the underlying evidence values.
         cited = {e for c in others_verified for e in c["evidence_ids"]}
-        allowed_ids = self.visible_ids | cited
+        allowed_ids = frozenset(self.visible_ids)
         try:
             msgs = prompts.phase_b_messages(self.role, case_id=self.case_id,
                                             evidence=self._evidence,
-                                            others_verified=others_verified)
+                                            others_verified=others_verified,
+                                            thresholds=self.thresholds)
         except LeakageError as e:
             return TurnResult(self.agent, "B", error={"code": "schema_violation",
                                                       "message": f"leakage: {e}"})
+
+        self.shared_claim_ids.update(targets)
+        self.shared_reference_ids.update(cited)
 
         def guard(out: PhaseBOutput) -> list:
             v = self._guard_identity(out)
@@ -196,6 +212,8 @@ class Agent:
                     v.append(f"target {ch.target_claim_id} is not a shown verified claim")
                 if ch.disputed_rule not in ALL_RULE_IDS:
                     v.append(f"unknown rule {ch.disputed_rule}")
+                if not ch.evidence_ids:
+                    v.append("a challenge requires delivered evidence; otherwise choose no_action")
                 for eid in ch.evidence_ids:
                     if eid not in allowed_ids:
                         v.append(f"evidence {eid} was not given to {self.agent}")
@@ -203,7 +221,6 @@ class Agent:
 
         res = self._ask(msgs, PhaseBOutput, "B", guard)
         if res.ok:
-            self.visible_ids = allowed_ids
             if res.output.action == "challenge":
                 self.ledger.events.append({
                     "t": self.ledger.now(), "type": "challenge", "agent": self.agent,

@@ -52,10 +52,11 @@ def test_full_with_challenge_and_resolution():
           "dispute_type": "source_reliability", "disputed_rule": "R-B1",
           "evidence_ids": [f"{CASE_ID}:DERIVED.rssi_down_mean"],
           "rationale": "Only node-reported link data supports this."}
-    replies = A_REPLIES + [phase_b("FAA"), phase_b("BNCA"), phase_b("MFAA", "challenge", ch)]
+    req={"tool":"get_evidence_group","args":{"group":"LINK","detail":"summary"},"reason":"Check link"}
+    replies = A_REPLIES[:2] + [phase_a("MFAA",requests=[req]),phase_a("MFAA")] + [phase_b("FAA"), phase_b("MFAA", "challenge", ch)]
     out, llm, _, coord = run(replies, resolver=MockResolver("confirmed_downgrade"))
     assert out["counts"]["llm_calls"] == 6 and out["counts"]["challenges"] == 1
-    assert out["phase_b_actions"] == {"FAA": "no_action", "BNCA": "no_action",
+    assert out["phase_b_actions"] == {"FAA": "no_action", "BNCA": "no_targets",
                                       "MFAA": "challenge"}
     bnca = next(r for r in out["verifier_results"] if r["target_id"] == BNCA_LINK["claim_id"])
     assert bnca["status"] == "accepted_downgraded"
@@ -66,15 +67,10 @@ def test_full_with_challenge_and_resolution():
 
 def test_phase_b_shows_only_verified_claims_of_others():
     verifier = MockVerifier({BNCA_LINK["claim_id"]: "rejected"})
-    # FAA sees nothing verified -> no call; BNCA sees FAA; MFAA sees FAA only.
-    replies = A_REPLIES + [phase_b("BNCA"), phase_b("MFAA")]
-    out, llm, _, _ = run(replies, verifier=verifier)
-    assert out["phase_b_actions"] == {"FAA": "no_targets", "BNCA": "no_action",
-                                      "MFAA": "no_action"}
-    mfaa_prompt = llm.calls[-1]["messages"][-1]["content"]
-    payload = json.loads(mfaa_prompt.split("Case data (JSON):\n", 1)[1])
-    shown = payload["verified_claims_of_other_agents"]
-    assert [c["claim_id"] for c in shown] == [FAA_OBS["claim_id"]]
+    # Observations and rejected diagnostics are not challenge targets.
+    out, llm, _, _ = run(A_REPLIES, verifier=verifier)
+    assert out["phase_b_actions"] == {a: "no_targets" for a in ("FAA", "BNCA", "MFAA")}
+    assert len(llm.calls) == 3
 
 
 def test_phase_a_failure_gives_execution_failed():
@@ -108,7 +104,7 @@ def test_unsupported_configs():
 
 def test_every_sent_message_passes_leakage_guard():
     from echo_iov.data.leakage_guard import check_no_leakage
-    replies = A_REPLIES + [phase_b("FAA"), phase_b("BNCA"), phase_b("MFAA")]
+    replies = A_REPLIES + [phase_b("FAA"), phase_b("MFAA")]
     _, llm, _, _ = run(replies)
     for call in llm.calls:
         check_no_leakage(call["messages"])

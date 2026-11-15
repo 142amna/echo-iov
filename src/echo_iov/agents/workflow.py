@@ -13,6 +13,7 @@ Agents never see rule outcomes and never decide a diagnosis.
 """
 
 import time
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -21,6 +22,8 @@ from echo_iov.agents.config import Budgets
 from echo_iov.agents.interfaces import ChallengeResolver, Coordinator, Verifier
 from echo_iov.agents.llm_client import LLMClient
 from echo_iov.agents.roles import ROLES
+from echo_iov.agents.policy import resolve_thresholds
+from echo_iov.agents.contracts import COMPATIBILITY_REVISION
 from echo_iov.data.leakage_guard import check_no_leakage
 from echo_iov.evidence.store import EvidenceRecord, build_case_evidence
 from echo_iov.evidence.tools import ToolBackend
@@ -62,21 +65,25 @@ class AgentLayer:
     """The three agents on one case. Independently runnable and testable."""
 
     def __init__(self, case_evidence: dict, *, llm: LLMClient, budgets: Budgets,
-                 seed: Optional[int] = None):
+                 seed: Optional[int] = None, thresholds=None):
         _check_case_evidence(case_evidence)
         self.case_evidence = case_evidence
         self.case_id = case_evidence["case_id"]
         self.llm, self.budgets, self.seed = llm, budgets, seed
+        self.thresholds = resolve_thresholds(thresholds)
         self.ledger = CaseLedger(budgets.max_llm_calls_per_case)
         self.backend = ToolBackend(case_evidence,
                                    budget_per_agent=budgets.max_tool_calls_per_agent)
         self.agents = {a: Agent(ROLES[a], llm=llm, backend=self.backend, budgets=budgets,
                                 ledger=self.ledger, case_id=self.case_id,
                                 window_duration_s=case_evidence["window_duration_s"],
-                                seed=seed) for a in AGENT_ORDER}
+                                seed=seed, thresholds=self.thresholds) for a in AGENT_ORDER}
         self.phase_a: dict = {}          # agent -> TurnResult
         self.phase_b: dict = {}          # agent -> TurnResult | None (None = no targets)
         self.verified_by: Optional[str] = None
+        self.phase_a_visible_ids = {}
+        self.phase_b_shown_ids = {a: set() for a in AGENT_ORDER}
+        self.phase_b_ran = False
 
     # ---------------------------------------------------------------- Phase A
     def run_phase_a(self, agents: tuple = AGENT_ORDER, *, stop_on_error: bool = False) -> dict:
@@ -93,6 +100,7 @@ class AgentLayer:
             self.phase_a[name] = self.agents[name].run_phase_a()
             if stop_on_error and not self.phase_a[name].ok:
                 break
+        self.phase_a_visible_ids = self.visible_ids()
         return self.phase_a
 
     @property
@@ -101,6 +109,13 @@ class AgentLayer:
         return [c.model_dump() for name in AGENT_ORDER
                 if name in self.phase_a and self.phase_a[name].ok
                 for c in self.phase_a[name].output.claims]
+
+    @property
+    def claim_senders(self) -> list:
+        """Trusted turn owners, in claims order; never copied from claim text."""
+        return [name for name in AGENT_ORDER
+                if name in self.phase_a and self.phase_a[name].ok
+                for _ in self.phase_a[name].output.claims]
 
     @property
     def errors(self) -> dict:
@@ -129,10 +144,12 @@ class AgentLayer:
         """
         if not self.phase_a:
             raise RuntimeError("run Phase A first")
-        if self.phase_b:
+        if self.phase_b_ran:
             raise RuntimeError("only one challenge round is allowed")
         if not isinstance(verified_by, str) or not verified_by:
             raise ValueError("verified_by must name the source of the verified results")
+        if len({c['claim_id'] for c in self.claims}) != len(self.claims):
+            raise ValueError('duplicate claim IDs cannot enter Phase B reconstruction')
         claims = {c["claim_id"]: c for c in self.claims}
         by_id = {}
         for r in verified_results:
@@ -142,12 +159,16 @@ class AgentLayer:
                 raise ValueError(f"verified result for unknown claim {r['target_id']}")
             by_id[r["target_id"]] = r
         self.verified_by = verified_by
+        self.phase_b_ran = True
         for name in AGENT_ORDER:
             if name not in self.phase_a or not self.phase_a[name].ok:
                 continue
             shown = [_shown_claim(c, by_id[cid]) for cid, c in claims.items()
                      if c["agent"] != name and cid in by_id
-                     and by_id[cid]["status"] in VERIFIED_STATUSES]
+                     and by_id[cid]["status"] in VERIFIED_STATUSES
+                     and c["claim_type"] in ("benign_explanation", "malicious_pattern")
+                     and not by_id[cid].get("duplicate_of")]
+            self.phase_b_shown_ids[name] = {c["claim_id"] for c in shown}
             self.phase_b[name] = self.agents[name].run_phase_b(shown) if shown else None
         return self.challenges
 
@@ -155,6 +176,12 @@ class AgentLayer:
     def challenges(self) -> list:
         return [{**t.output.challenge.model_dump(), "agent": name}
                 for name, t in self.phase_b.items()
+                if t is not None and t.ok and t.output.challenge is not None]
+
+    @property
+    def challenge_senders(self) -> list:
+        """Trusted Phase B turn owners, in challenge order."""
+        return [name for name, t in self.phase_b.items()
                 if t is not None and t.ok and t.output.challenge is not None]
 
     def phase_b_actions(self) -> dict:
@@ -172,11 +199,16 @@ class AgentLayer:
                 "phase_a": _turn_dump(a) if name in self.phase_a else {"status": "not_run"},
                 "phase_b": _turn_dump(b) if name in self.phase_b else {"status": "not_run"},
                 "visible_evidence_ids": sorted(agent.visible_ids),
+                "shared_claim_ids": sorted(agent.shared_claim_ids),
+                "shared_reference_ids": sorted(agent.shared_reference_ids),
             }
         return out
 
     def summary(self) -> dict:
         return {"case_id": self.case_id, "model": _model_info(self.llm, self.seed),
+                "threshold_config_id": self.thresholds.config_id,
+                "compatibility_revision": COMPATIBILITY_REVISION,
+                "phase_a_visible_ids": {a:sorted(ids) for a,ids in self.phase_a_visible_ids.items()},
                 "agents": self.outputs(), "claims": self.claims,
                 "challenges": self.challenges, "phase_b_actions": self.phase_b_actions(),
                 "verified_by": self.verified_by, "errors": self.errors,
@@ -196,7 +228,7 @@ class _Failure(Exception):
 def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
              resolver: Optional[ChallengeResolver], coordinator: Coordinator,
              budgets: Budgets, config: str = "FULL", repetition: int = 1,
-             seed: Optional[int] = None) -> dict:
+             seed: Optional[int] = None, thresholds=None) -> dict:
     """Strict full pipeline for one case. Any agent or component failure gives
     status execution_failed (row D0). Returns a trace dict in the
     TEAM_INTERFACES section 11 shape plus per-agent outputs and `components`
@@ -207,30 +239,40 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
     if phase_b and resolver is None:
         raise ValueError("FULL needs a challenge resolver; use A1 to run without Phase B")
 
-    layer = AgentLayer(case_evidence, llm=llm, budgets=budgets, seed=seed)
+    layer = AgentLayer(case_evidence, llm=llm, budgets=budgets, seed=seed, thresholds=thresholds)
     ledger, case_id = layer.ledger, layer.case_id
     trace_id = f"{case_id}:{config}:r{repetition}"
     started_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     t0 = time.perf_counter()
     results, error = [], None
+    initial_results = []
 
     try:
         layer.run_phase_a(stop_on_error=True)
         _raise_first(layer.errors)
         claims = layer.claims
 
+        if len({c['claim_id'] for c in claims}) != len(claims):
+            raise _Failure('schema_violation', 'duplicate claim IDs in required turn')
+
         results = _call(lambda: verifier.verify_claims(
-            claims, visible_ids=layer.visible_ids(), case_evidence=case_evidence))
+            claims, visible_ids=layer.phase_a_visible_ids, case_evidence=case_evidence,
+            submitting_agents=layer.claim_senders, thresholds=layer.thresholds))
         _check_results(results, [c["claim_id"] for c in claims])
         _log_verifier(ledger, results)
+        initial_results = deepcopy(results)
 
         if phase_b:
-            challenges = layer.run_phase_b(results, verified_by=verifier.name)
+            challenges = _call(lambda: layer.run_phase_b(results, verified_by=verifier.name))
             _raise_first(layer.errors)
             if challenges:
                 res2 = _call(lambda: resolver.resolve(
                     challenges, claims=claims, claim_results=results,
-                    visible_ids=layer.visible_ids(), case_evidence=case_evidence))
+                    visible_ids=layer.visible_ids(), case_evidence=case_evidence,
+                    submitting_agents=layer.challenge_senders,
+                    claim_submitting_agents=layer.claim_senders,
+                    initial_visible_ids=layer.phase_a_visible_ids,
+                    shown_claim_ids=layer.phase_b_shown_ids, thresholds=layer.thresholds))
                 results = _merge_resolution(ledger, results, res2, challenges)
     except _Failure as f:
         error = f.error
@@ -250,10 +292,14 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
     s = layer.summary()
     return {
         "trace_id": trace_id, "config": config, "repetition": repetition, "seed": seed,
+        "threshold_config_id": s["threshold_config_id"],
+        "compatibility_revision": s["compatibility_revision"],
+        "phase_a_visible_ids": s["phase_a_visible_ids"],
         "model": s["model"], "started_at": started_at,
         "runtime_s": round(time.perf_counter() - t0, 3),
         "events": s["events"], "counts": s["counts"], "tokens": s["tokens"],
         "agents": s["agents"], "claims": s["claims"], "verifier_results": results,
+        "initial_verifier_results": initial_results,
         "challenges": s["challenges"], "phase_b_actions": s["phase_b_actions"],
         "components": {"verifier": verifier.name,
                        "resolver": resolver.name if resolver else None,
@@ -289,15 +335,44 @@ def _call(fn):
 
 
 def _check_results(results, claim_ids) -> None:
-    if not isinstance(results, list) or [r.get("target_id") for r in results] != claim_ids:
+    if (not isinstance(results, list) or any(not isinstance(r, dict) or not RESULT_KEYS <= r.keys()
+                                           or r.get('target_type') != 'claim' for r in results)
+            or [r.get("target_id") for r in results] != claim_ids):
         raise _Failure("verifier_error", "verifier must return one result per claim, in order")
 
 
 def _merge_resolution(ledger, results, res2, challenges) -> list:
-    ch_ids = {c["challenge_id"] for c in challenges}
-    if {r["target_id"] for r in res2 if r.get("target_type") == "challenge"} != ch_ids:
+    ch_ids = [c["challenge_id"] for c in challenges]
+    if not isinstance(res2, list) or any(not isinstance(r, dict) for r in res2):
+        raise _Failure("verifier_error", "resolver must return a result list")
+    if any(not RESULT_KEYS <= r.keys() or type(r.get('target_id')) is not str
+           or r.get('target_type') not in ('claim', 'challenge')
+           for r in res2):
+        raise _Failure("verifier_error", "malformed resolver results")
+    challenge_results = [r for r in res2 if r.get("target_type") == "challenge"]
+    if any(r.get('challenge_outcome') not in ('invalid', 'not_confirmed', 'confirmed_reject', 'confirmed_downgrade')
+           for r in challenge_results):
+        raise _Failure("verifier_error", "invalid challenge outcome")
+    if sorted(r.get("target_id", "") for r in challenge_results) != sorted(ch_ids):
         raise _Failure("verifier_error", "resolver must return one result per challenge")
-    updated = {r["target_id"]: r for r in res2 if r.get("target_type") == "claim"}
+    if any(r.get("protocol_issue") for r in challenge_results):
+        _log_verifier(ledger, challenge_results)
+        raise _Failure("schema_violation", "challenge protocol violation")
+    updates = [r for r in res2 if r.get("target_type") == "claim"]
+    originals = {r["target_id"]: r for r in results}
+    updated = {r["target_id"]: r for r in updates}
+    if len(updated) != len(updates) or set(updated) - originals.keys():
+        raise _Failure("verifier_error", "invalid resolver claim updates")
+    for cid, r in updated.items():
+        old = originals[cid]
+        strengths = {"weak": 0, "moderate": 1, "strong": 2}
+        if (old["status"] not in VERIFIED_STATUSES and r != old
+                or r["status"] not in ("accepted", "accepted_downgraded", "rejected")
+                or (r['status'] == 'rejected' and r.get('effective_strength') is not None)
+                or (r.get("effective_strength") is not None and
+                    (r['effective_strength'] not in strengths or old.get("effective_strength") not in strengths or
+                     strengths[r["effective_strength"]] > strengths[old["effective_strength"]]))):
+            raise _Failure("verifier_error", "resolver attempted to upgrade a claim")
     merged = [updated.get(r["target_id"], r) for r in results]
     merged += [r for r in res2 if r.get("target_type") == "challenge"]
     _log_verifier(ledger, list(updated.values()))
@@ -314,6 +389,7 @@ def _shown_claim(claim: dict, result: dict) -> dict:
     return {"claim_id": claim["claim_id"], "agent": claim["agent"],
             "claim_type": claim["claim_type"], "hypothesis": claim["hypothesis"],
             "cause": claim["cause"], "rule_id": claim["rule_id"],
+            "rule_outcome": claim.get("rule_outcome"), "rule_variant": claim.get("rule_variant"),
             "status": result["status"], "effective_strength": result["effective_strength"],
             "evidence_ids": list(result["validated_evidence_ids"]),
             "statement": claim["statement"]}
@@ -322,7 +398,9 @@ def _shown_claim(claim: dict, result: dict) -> dict:
 def _log_verifier(ledger: CaseLedger, results: list) -> None:
     for r in results:
         ledger.events.append({"t": ledger.now(), "type": "verifier",
-                              "target_id": r["target_id"], "status": r["status"]})
+                              "target_id": r["target_id"], "status": r["status"],
+                              "reasons": list(r.get('reasons', [])),
+                              "challenge_outcome": r.get('challenge_outcome')})
 
 
 def _failed_result(case_id: str, trace_id: str, error: dict) -> dict:

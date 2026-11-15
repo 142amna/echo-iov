@@ -13,6 +13,7 @@ from string import Template
 
 from echo_iov.agents.config import ROOT
 from echo_iov.agents.roles import REPORTED_NOTE, Role
+from echo_iov.agents.policy import public_rule_policy
 from echo_iov.data.leakage_guard import check_no_leakage
 
 PROMPTS_DIR = ROOT / "prompts"
@@ -53,7 +54,7 @@ def _rules_payload(role: Role) -> list:
 
 
 def phase_a_messages(role: Role, *, case_id: str, window_duration_s, manifest: dict,
-                     evidence, max_tool_calls: int) -> list:
+                     evidence, max_tool_calls: int, thresholds=None) -> list:
     if role.requestable and max_tool_calls > 0:
         request_help = (
             f'At most {max_tool_calls} requests, each {{"tool": "get_evidence_group", '
@@ -69,6 +70,7 @@ def phase_a_messages(role: Role, *, case_id: str, window_duration_s, manifest: d
         "window_duration_s": window_duration_s,
         "manifest": manifest,
         "your_rules": _rules_payload(role),
+        "rule_policy": public_rule_policy(thresholds),
         "allowed_claim_types": sorted(role.claim_types),
         "allowed_causes": sorted(role.causes),
         "requestable": role.requestable if max_tool_calls > 0 else {},
@@ -94,7 +96,7 @@ def revise_message(tool_results: list) -> dict:
     not_granted = [t["request"]["args"] or {"tool": t["request"]["tool"]}
                    for t in tool_results if t["status"] != "ok"]
     status_lines = [
-        "Evidence you NOW HAVE (received and available, values below): "
+        "Evidence you NOW HAVE (received and recorded present; validate operands): "
         + (", ".join(available) or "none"),
         "Received but recorded as MISSING in this case (availability \"missing\"): "
         + (", ".join(recorded_missing) or "none"),
@@ -103,7 +105,8 @@ def revise_message(tool_results: list) -> dict:
     ]
     msg = {"role": "user", "content": (
         "Your evidence requests were processed.\n" + "\n".join(status_lines) + "\n\n"
-        "Do not describe evidence you now have as unavailable or missing. Now give your "
+        "Distinguish received evidence, recorded missing values and present-but-invalid operands. "
+        "Receiving an ID does not make its value valid. Now give your "
         "FINAL Phase A reply: evidence_requests must be [] and claims may cite the "
         "evidence_ids you now have.\n\nFull results (JSON):\n"
         + json.dumps(shown, indent=1, default=str))}
@@ -111,11 +114,13 @@ def revise_message(tool_results: list) -> dict:
     return msg
 
 
-def phase_b_messages(role: Role, *, case_id: str, evidence, others_verified: list) -> list:
+def phase_b_messages(role: Role, *, case_id: str, evidence, others_verified: list,
+                     thresholds=None) -> list:
     instructions = _template("phase_b.md").substitute(case_id=case_id, agent=role.agent)
     payload = {
         "case_id": case_id,
         "your_rules": _rules_payload(role),
+        "rule_policy": public_rule_policy(thresholds),
         "your_evidence": evidence_for_prompt(evidence),
         "verified_claims_of_other_agents": others_verified,
     }

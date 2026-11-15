@@ -20,12 +20,15 @@ class Verifier(Protocol):
     name: str
 
     def verify_claims(self, claims: list, *, visible_ids: dict,
-                      case_evidence: dict) -> list:
+                      case_evidence: dict, submitting_agents: list,
+                      thresholds) -> list:
         """Pass 1. One VerifierResult (target_type 'claim') per claim, same order.
 
         visible_ids: agent -> frozenset of evidence IDs that agent received
         (default view + granted tool results), needed for check V2.
         case_evidence: build_case_evidence() output for this case.
+        submitting_agents: trusted turn owners in claim order, independent of text.
+        thresholds: the identical frozen instance used to construct the agents.
         """
 
 
@@ -33,12 +36,18 @@ class ChallengeResolver(Protocol):
     name: str
 
     def resolve(self, challenges: list, *, claims: list, claim_results: list,
-                visible_ids: dict, case_evidence: dict) -> list:
+                visible_ids: dict, case_evidence: dict, submitting_agents: list,
+                claim_submitting_agents: list, initial_visible_ids: dict,
+                shown_claim_ids: dict, thresholds) -> list:
         """Pass 2. Returns VerifierResults: one per challenge (target_type
         'challenge', challenge_outcome set) plus a fresh result for every claim
-        whose status changed. A challenge can never raise a claim's strength.
+        whose status, strength or accounting changed. A challenge can never raise a claim's strength.
 
         challenges: section 9.3 challenge dicts, each with an added 'agent' key.
+        submitting_agents / claim_submitting_agents: trusted turn owners in order.
+        initial_visible_ids: frozen Phase A delivery, used to recheck targets.
+        visible_ids / shown_claim_ids: actual challenger delivery and shown targets.
+        thresholds: identical frozen instance shared with agents and verifier.
         """
 
 

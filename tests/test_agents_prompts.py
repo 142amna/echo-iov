@@ -27,15 +27,18 @@ def test_phase_a_shows_exactly_the_default_view(agent):
     assert msgs[0]["role"] == "system" and agent in msgs[0]["content"]
 
 
-def test_no_rule_outcomes_or_thresholds_in_prompt():
+def test_public_thresholds_but_no_private_rule_results_in_prompt():
     full = synthetic_full_evidence()
     msgs = prompts.phase_a_messages(ROLES["MFAA"], case_id=CASE_ID, window_duration_s=12,
                                     manifest=full["manifest"],
                                     evidence=view_for("MFAA", full["evidence"]),
                                     max_tool_calls=2)
-    text = json.dumps(msgs)
-    for word in ("does_not_hold", "not_evaluable", "holds\"", "theta", "rssi_weak"):
-        assert word not in text
+    payload = _payload(msgs)
+    from echo_iov.agents.policy import resolve_thresholds
+    t = resolve_thresholds()
+    assert payload['rule_policy']['thresholds']['rssi_weak']=={'value':t.rssi_weak,'unit':'dBm'}
+    assert payload['rule_policy']['config_id']==t.config_id
+    assert 'rule_results' not in payload
 
 
 def test_mfaa_view_excludes_queue_and_link_values():
