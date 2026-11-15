@@ -1,0 +1,12 @@
+# Shared LLM settings for FAA, BNCA and MFAA (one model for all three agents).
+# No secrets here: the API key is read from the OPENROUTER_API_KEY environment
+# variable (local .env file, git-ignored).
+provider: openrouter
+model: openai/gpt-oss-120b
+base_url: https://openrouter.ai/api/v1
+api_key_env: OPENROUTER_API_KEY
+temperature: 0.2          # DEC-08 working default; confirm after pilot
+seeds: [1, 2, 3]          # one per repetition
+reasoning_effort: low     # GPT-OSS reasoning budget; reasoning text is never logged
+max_output_tokens: 2000
+json_schema_output: true  # ask the provider for schema-constrained JSON
