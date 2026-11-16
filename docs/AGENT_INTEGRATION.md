@@ -1,3 +1,24 @@
+## Complete data-to-diagnosis runner (16 November 2026)
+
+C now implements the approved dataset-to-saved-diagnosis plumbing for FULL, A1
+and B2. See [runner usage, local output contract and limits](DATA_TO_DIAGNOSIS_RUNNER.md).
+Entry point: `py -3.12 scripts/run_diagnosis.py --help`. D retains validation
+execution/assessment, scoring, scientific metrics and final experiments. Final
+available offline suite: 623 passed, 5 skipped, 2 deselected; SDK module excluded.
+One first-case validation B2 smoke check passed (wiring only, no scoring).
+Runner/MFAA edits remain local and uncommitted; Stage 7 is already pushed at
+9ab8be1. Earlier D-runner-pending statements below describe historical scope.
+
+## MFAA dependency access update (16 November 2026)
+
+User-authorized access change after pushed Stage 7: MFAA now receives mobility
+summaries and aggregate external counters by default, plus native missing/null
+ancestors of its delivered summaries. LINK/QUEUE remain budgeted summary requests;
+present raw series remain hidden. Verification and shared-reference boundaries are
+unchanged. See [exact policy and tests](MFAA_DEPENDENCY_ACCESS.md). Older statements
+about inaccessible mobility below describe the previous policy. Runner work is
+still pending separate approval.
+
 ## Stage 7 current local integration (16 November 2026)
 
 The real coordinator is `echo_iov.coordinator.Coordinator(t)`. Inject the identical

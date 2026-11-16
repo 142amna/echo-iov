@@ -53,11 +53,13 @@ def test_bnca_sees_loss_figures_not_raw_counts_or_history():
     assert "historical_reputation_score" not in f
 
 
-def test_mfaa_default_has_history_but_no_queue_link_mobility():
+def test_mfaa_default_has_dependency_summaries_but_no_queue_link_series():
     f = _fields(view_for("MFAA", _evidence()))
     assert "historical_reputation_score" in f and "wd_loss_ratio" in f
+    assert {"speed_range", "heading_change_max", "observed_route_change_count",
+            "upstream_sent_counter", "downstream_received_counter"} <= f
     assert not f & {"queue_occ_mean", "queue_drop_percent", "rssi_up_mean",
-                    "speed_range", "packets_overheard_received",
+                    "speed_samples_mps", "heading_samples_deg", "packets_overheard_received",
                     "indep_loss_mean"}
 
 
