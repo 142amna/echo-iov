@@ -55,6 +55,12 @@ class Coordinator(Protocol):
     name: str
 
     def coordinate(self, claims: list, verifier_results: list, *, case_evidence: dict,
-                   trace_id: str, execution_error: Optional[dict] = None) -> dict:
+                   trace_id: str, execution_error: Optional[dict] = None,
+                   submitting_agents=None, initial_visible_ids=None,
+                   initial_verifier_results=None, thresholds=None) -> dict:
         """Deterministic decision table -> CoordinatorResult (section 10.2).
+        Owners are trusted Phase A envelopes; initial_visible_ids is frozen delivery.
+        initial_verifier_results is the independent pre-challenge snapshot.
+        thresholds must be the identical injected instance. These are required
+        for successful real coordination; external adapters must accept them.
         With execution_error set it must return status 'execution_failed', row D0."""

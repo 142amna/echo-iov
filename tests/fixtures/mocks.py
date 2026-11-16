@@ -69,7 +69,8 @@ class MockCoordinator:
         self.calls = []
 
     def coordinate(self, claims, verifier_results, *, case_evidence, trace_id,
-                   execution_error=None):
+                   execution_error=None, submitting_agents=None, initial_visible_ids=None,
+                   initial_verifier_results=None, thresholds=None):
         self.calls.append({"claims": claims, "results": verifier_results,
                            "error": execution_error})
         failed = execution_error is not None

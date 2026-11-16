@@ -246,11 +246,13 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
     t0 = time.perf_counter()
     results, error = [], None
     initial_results = []
+    initial_claims = []
 
     try:
         layer.run_phase_a(stop_on_error=True)
         _raise_first(layer.errors)
         claims = layer.claims
+        initial_claims = deepcopy(claims)
 
         if len({c['claim_id'] for c in claims}) != len(claims):
             raise _Failure('schema_violation', 'duplicate claim IDs in required turn')
@@ -278,10 +280,14 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
         error = f.error
 
     try:
-        result = coordinator.coordinate(layer.claims if error is None else [],
+        result = coordinator.coordinate(initial_claims if error is None else [],
                                         results if error is None else [],
                                         case_evidence=case_evidence, trace_id=trace_id,
-                                        execution_error=error)
+                                        execution_error=error,
+                                        submitting_agents=layer.claim_senders,
+                                        initial_visible_ids=layer.phase_a_visible_ids,
+                                        initial_verifier_results=deepcopy(initial_results),
+                                        thresholds=layer.thresholds)
     except Exception as e:  # coordinator itself broke: still return a D0 record
         error = error or {"code": "verifier_error", "message": f"coordinator: {type(e).__name__}"}
         result = _failed_result(case_id, trace_id, error)
@@ -299,7 +305,7 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
         "runtime_s": round(time.perf_counter() - t0, 3),
         "events": s["events"], "counts": s["counts"], "tokens": s["tokens"],
         "agents": s["agents"], "claims": s["claims"], "verifier_results": results,
-        "initial_verifier_results": initial_results,
+        "initial_verifier_results": initial_results, "initial_claims": initial_claims,
         "challenges": s["challenges"], "phase_b_actions": s["phase_b_actions"],
         "components": {"verifier": verifier.name,
                        "resolver": resolver.name if resolver else None,
@@ -408,6 +414,7 @@ def _failed_result(case_id: str, trace_id: str, error: dict) -> dict:
     return {"case_id": case_id, "status": "execution_failed", "diagnosis": None,
             "decision_row": "D0", "decision_basis": [], "evidence_ids": [],
             "justification": "Decision prevented by execution failure.",
-            "strongest_alternative": None, "uncertainty_reason": "none",
+            "strongest_alternative": {"hypothesis": "malicious_consistent", "best_claim_id": None,
+                                    "note": "No accepted diagnostic claim."}, "uncertainty_reason": "none",
             "benign_untested": [], "agent_disagreement": False,
             "error": error, "trace_id": trace_id}

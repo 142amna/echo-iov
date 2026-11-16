@@ -1,3 +1,10 @@
+> Member C scoped update, 16 November 2026: local Stage 7 coordinator/B2 adapter
+> implemented on integration/b-c, uncommitted. Available offline suite: 591 passed,
+> 5 skipped, 2 deselected; SDK module excluded. See [current integration](AGENT_INTEGRATION.md).
+> D runner/shared schemas, real-model checks, B2 validation run and team freeze remain
+> pending. This is a C-local update, not a team-wide completion declaration; the
+> original planning checkpoint below is retained as historical context.
+
 # PROJECT_STATUS.md — ECHO-IoV
 
 **Last updated:** Saturday 7 Nov 2026 (v0.2) · **Phase:** planning handoff complete, **no code written yet** · **Deadline: Sunday 22 Nov 2026 (decided by the team)**

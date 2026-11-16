@@ -1,3 +1,34 @@
+## Stage 7 current local integration (16 November 2026)
+
+The real coordinator is `echo_iov.coordinator.Coordinator(t)`. Inject the identical
+validated threshold instance into agents, ClaimVerifier, ChallengeResolver and
+Coordinator. `run_case` now passes trusted positional `submitting_agents`, frozen
+`initial_visible_ids`, independent `initial_verifier_results` and `thresholds` to
+coordinator.coordinate. External coordinator adapters must accept these keywords.
+The workflow also returns an independent `initial_claims` snapshot. Claim text is
+never an authenticated owner. Final support is rechecked against initial delivery
+and authoritative caps; challenge reductions remain effective and accounting is rebuilt.
+The original DemoThresholds Stage 3 API delegates to its preserved demonstration.
+
+D0-D6 are first-matching, with the detailed C Stage 2 key-rule/family/alternative
+policy. Valid empty claims are D5/D6, not automatic failure. B2 is the rules-only
+comparator, distinct from catalog R-B2. `RulesOnlyAdapter(t).run_case(prepared_case)`
+in `echo_iov.rules_only` constructs deterministic specialist-shaped claims with
+trusted catalog-derived owner slots, producer `stage7-rules-only`, separate all-safe-
+evidence visibility and no challenges/model calls. It reuses the same verifier and
+coordinator; LLM permissions remain unchanged. B2 has no agent disagreement.
+D retains dataset runner, serialization, persisted traces, predictions and metrics.
+
+Final available offline suite: 591 passed, 5 skipped, 2 deselected; SDK module excluded.
+Stages 5-7 focused: 181 passed. Synthetic scripted tests connect real components,
+including challenge repair and A1 bypass; no SDK/live-model effectiveness is claimed.
+The B2 validation-dataset run/error review is explicitly deferred. Full team integration
+and Stage 8 development/freeze remain pending. See the sibling
+[Stage 7 record](../../member-c-docs/STAGE_7_IMPLEMENTATION.md), which is outside Git
+and absent from a normal repository push. Earlier notices below are historical.
+
+---
+
 ## Stage 6 current integration (15 November 2026)
 
 The bounded resolver is `echo_iov.challenge_resolution.ChallengeResolver(t)`.
