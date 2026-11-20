@@ -24,11 +24,19 @@ from reportlab.platypus import Paragraph
 OUT = Path(__file__).resolve().parents[1] / "Member_B_AI_Agent_Layer_Handoff_Summary.pdf"
 TITLE = "Member B — AI Agent Layer"
 SUBTITLE = "Implementation & Validation Summary"
-BRANCH = "feature/member-b-final-integration"
+BRANCH = "integration/b-c"
 BASE = "6fbd31d"
-IMPL_COMMIT = "43d8dae"     # implementation commit (exists on feature/member-b-final-integration)
-GIT_STATUS = (f"implementation commit {IMPL_COMMIT} (base {BASE})" if IMPL_COMMIT
-              else "integration changes not yet committed")
+IMPL_COMMIT = "43d8dae"     # implementation commit
+MERGE_COMMIT = "2c8a120"    # merge of pull request #6 into integration/b-c (verified on GitHub)
+PR_NUMBER = 6
+COMPLETED = "Member B AI Agent Layer implementation and integration handoff completed."
+if MERGE_COMMIT:
+    GIT_STATUS = (f"merged via PR #{PR_NUMBER} · merge commit {MERGE_COMMIT} · implementation commit "
+                  f"{IMPL_COMMIT}")
+elif IMPL_COMMIT:
+    GIT_STATUS = f"implementation commit {IMPL_COMMIT} (base {BASE})"
+else:
+    GIT_STATUS = "integration changes not yet committed"
 FONTS = Path(r"C:\Windows\Fonts")
 pdfmetrics.registerFont(TTFont("UI", str(FONTS / "segoeui.ttf")))
 pdfmetrics.registerFont(TTFont("UI-B", str(FONTS / "segoeuib.ttf")))
@@ -152,8 +160,15 @@ def header(c):
     c.drawString(x, H - 39, SUBTITLE)
     c.setFont("UI", 7.4)
     c.setFillColor(HexColor("#C9D7EA"))
-    c.drawRightString(W - M, H - 17, f"Branch {BRANCH}  ·  {GIT_STATUS}" if IMPL_COMMIT
-                      else f"Branch {BRANCH}  ·  base commit {BASE}  ·  {GIT_STATUS}")
+    status = (f"Merged into {BRANCH} (PR #{PR_NUMBER})  ·  merge commit {MERGE_COMMIT}  ·  implementation "
+              f"commit {IMPL_COMMIT}") if MERGE_COMMIT else (
+              f"Branch {BRANCH}  ·  {GIT_STATUS}" if IMPL_COMMIT else
+              f"Branch {BRANCH}  ·  base commit {BASE}  ·  {GIT_STATUS}")
+    left_end = M + c.stringWidth("ECHO-IoV  ·  EVIDENCE-GROUNDED COLLABORATIVE DIAGNOSIS OF VEHICULAR FORWARDING",
+                                 "UI-B", 7.2)
+    c.setFont("UI", 7.4)
+    fits(W - M - c.stringWidth(status, "UI", 7.4) > left_end + 12, "header status collides with the tagline")
+    c.drawRightString(W - M, H - 17, status)
     c.drawRightString(W - M, H - 39, "November 2026")
 
 
@@ -163,8 +178,12 @@ def footer(c):
     c.line(M, 24, W - M, 24)
     c.setFont("UI", 6.6)
     c.setFillColor(GREY)
-    where = (f"{GIT_STATUS}; this PDF is added in the follow-up documentation commit" if IMPL_COMMIT
-             else f"base commit {BASE} · {GIT_STATUS}")
+    if MERGE_COMMIT:
+        where = f"{GIT_STATUS}; this PDF update is committed after the merge"
+    elif IMPL_COMMIT:
+        where = f"{GIT_STATUS}; this PDF is added in the follow-up documentation commit"
+    else:
+        where = f"base commit {BASE} · {GIT_STATUS}"
     left = (f"ECHO-IoV · {TITLE}: {SUBTITLE} · branch {BRANCH} · {where}" if IMPL_COMMIT
             else f"ECHO-IoV · {TITLE}: {SUBTITLE} · branch {BRANCH} · {where} · figures from executed tests and runs")
     fits(c.stringWidth(left, "UI", 6.6) < W - 2 * M - 50, "footer text too wide")
@@ -179,7 +198,7 @@ def column_a(c, x, y, w):
                   "see only <b>their role's evidence</b>, receive rule descriptions and frozen thresholds "
                   "(never rule outcomes or labels), and return <b>schema-validated claims that cite evidence "
                   "IDs</b>. <i>Agents propose; deterministic Python verifies and decides.</i>"),
-              x, y, w, style(8.1, leading=10.8)) + 8
+              x, y, w, style(8.1, leading=10.8)) + 6
     agents = [
         ("FAA", "Forwarding Analysis Agent",
          "Examines forwarding evidence and whether observers and counters agree.",
@@ -213,13 +232,13 @@ def column_a(c, x, y, w):
         c.setFont("UI", 6.8)
         c.drawString(x + 8 + c.stringWidth(ab, "UI-B", 8.6) + 6, y - 10.8, name)
         para(c, body, x + 8, y - 20, w - 16, style(7.3, leading=9.4))
-        y -= h + 7
+        y -= h + 5.5
     # How the layer operates
     y -= 1
     c.setFillColor(NAVY)
     c.setFont("UI-B", 7.6)
     c.drawString(x, y - 7, "HOW THE AGENT LAYER OPERATES")
-    y -= 12
+    y -= 11
     items = [
         "<b>Phase A</b> runs FAA → BNCA → MFAA. MFAA's requests go through the evidence tool backend "
         "(allow-list, logged); a denied request delivers nothing.",
@@ -234,8 +253,29 @@ def column_a(c, x, y, w):
     for it in items:
         c.setFillColor(BLUE)
         c.circle(x + 3, y - 4.0, 1.5, stroke=0, fill=1)
-        y -= para(c, it, x + 9, y, w - 9, st) + 3.6
+        y -= para(c, it, x + 9, y, w - 9, st) + 2.6
+    if MERGE_COMMIT:
+        y -= 2.5
+        y = status_box(c, x, y, w, COMPLETED)
     return y
+
+
+def status_box(c, x, y, w, text):
+    """Teal confirmation box (same style as the validation conclusion)."""
+    cst = style(7.4, color=TEAL, leading=9.4)
+    bh = Paragraph(f"<b>{text}</b>", cst).wrap(w - 30, 200)[1] + 10
+    box(c, x, y, w, bh, fill=TEAL_L, stroke=TEAL, lw=0.9, r=4)
+    c.setFillColor(TEAL)
+    c.circle(x + 11, y - bh / 2, 4.6, stroke=0, fill=1)
+    c.setStrokeColor(white)
+    c.setLineWidth(1.2)
+    p = c.beginPath()
+    p.moveTo(x + 8.7, y - bh / 2 - 0.1)
+    p.lineTo(x + 10.5, y - bh / 2 - 2.0)
+    p.lineTo(x + 13.5, y - bh / 2 + 2.1)
+    c.drawPath(p, stroke=1, fill=0)
+    para(c, f"<b>{text}</b>", x + 22, y - 5, w - 30, cst)
+    return y - bh
 
 
 # --------------------------------------------------------------- column B
