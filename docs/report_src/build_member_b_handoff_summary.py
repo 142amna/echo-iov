@@ -26,7 +26,7 @@ TITLE = "Member B — AI Agent Layer"
 SUBTITLE = "Implementation & Validation Summary"
 BRANCH = "feature/member-b-final-integration"
 BASE = "6fbd31d"
-IMPL_COMMIT = None          # set to the implementation commit hash once it exists; never guessed
+IMPL_COMMIT = "43d8dae"     # implementation commit (exists on feature/member-b-final-integration)
 GIT_STATUS = (f"implementation commit {IMPL_COMMIT} (base {BASE})" if IMPL_COMMIT
               else "integration changes not yet committed")
 FONTS = Path(r"C:\Windows\Fonts")
@@ -152,7 +152,8 @@ def header(c):
     c.drawString(x, H - 39, SUBTITLE)
     c.setFont("UI", 7.4)
     c.setFillColor(HexColor("#C9D7EA"))
-    c.drawRightString(W - M, H - 17, f"Branch {BRANCH}  ·  base commit {BASE}  ·  {GIT_STATUS}")
+    c.drawRightString(W - M, H - 17, f"Branch {BRANCH}  ·  {GIT_STATUS}" if IMPL_COMMIT
+                      else f"Branch {BRANCH}  ·  base commit {BASE}  ·  {GIT_STATUS}")
     c.drawRightString(W - M, H - 39, "November 2026")
 
 
@@ -162,8 +163,10 @@ def footer(c):
     c.line(M, 24, W - M, 24)
     c.setFont("UI", 6.6)
     c.setFillColor(GREY)
-    left = (f"ECHO-IoV · {TITLE}: {SUBTITLE} · branch {BRANCH} · base commit {BASE} · {GIT_STATUS} · "
-            "figures from executed tests and runs")
+    where = (f"{GIT_STATUS}; this PDF is added in the follow-up documentation commit" if IMPL_COMMIT
+             else f"base commit {BASE} · {GIT_STATUS}")
+    left = (f"ECHO-IoV · {TITLE}: {SUBTITLE} · branch {BRANCH} · {where}" if IMPL_COMMIT
+            else f"ECHO-IoV · {TITLE}: {SUBTITLE} · branch {BRANCH} · {where} · figures from executed tests and runs")
     fits(c.stringWidth(left, "UI", 6.6) < W - 2 * M - 50, "footer text too wide")
     c.drawString(M, 14, left)
     c.drawRightString(W - M, 14, "Page 1 of 1")

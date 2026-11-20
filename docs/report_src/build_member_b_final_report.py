@@ -21,7 +21,7 @@ OUT = Path(__file__).resolve().parents[1] / "Member_B_AI_Agent_Layer_Final_Imple
 TITLE = "Member B — AI Agent Layer: Final Implementation & Next Steps"
 BRANCH = "feature/member-b-final-integration"
 BASE = "6fbd31d"
-IMPL_COMMIT = None          # set to the implementation commit hash once it exists; never guessed
+IMPL_COMMIT = "43d8dae"     # implementation commit (exists on feature/member-b-final-integration)
 PAGES = 3
 COMMITTED = IMPL_COMMIT is not None
 REF = f"implementation commit {IMPL_COMMIT}" if COMMITTED else f"base commit {BASE}"
@@ -792,7 +792,9 @@ def page3(c):
              "project evaluation. Figures come from docs/INTEGRATION_RUNBOOK.md and the executed tests "
              "and runs. The verifier, challenge resolver and coordinator (Member C) and the loader, "
              "evidence store and views (Member A) are reused without changing their rules, thresholds "
-             "or decision policy. No accuracy, benchmark or reliability rate is claimed."),
+             "or decision policy. No accuracy, benchmark or reliability rate is claimed."
+             + (f" Implementation commit {IMPL_COMMIT}; this PDF is added in the follow-up documentation "
+                "commit on the same branch." if COMMITTED else "")),
          M, y, CW, style(7.6, color=GREY, leading=10))
     footer(c, 3)
 
