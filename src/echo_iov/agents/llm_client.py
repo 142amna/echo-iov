@@ -107,19 +107,31 @@ class OpenRouterClient:
         except openai.OpenAIError as e:  # connection, auth, rate limit, 4xx/5xx
             return LLMResponse("model_unavailable", duration_s=time.perf_counter() - start,
                                error_message=type(e).__name__)
+        except Exception as e:  # transport/decoding failures outside the SDK hierarchy
+            return LLMResponse("model_unavailable", duration_s=time.perf_counter() - start,
+                               error_message=type(e).__name__)
         duration = time.perf_counter() - start
         usage = getattr(resp, "usage", None)
         details = getattr(usage, "completion_tokens_details", None)
-        text = resp.choices[0].message.content if resp.choices else None
+        choices = getattr(resp, "choices", None) or []
+        message = getattr(choices[0], "message", None) if choices else None
+        text = getattr(message, "content", None)
+        if not isinstance(text, str) or not text:
+            text = None  # malformed or empty provider reply
         return LLMResponse(
             status="ok" if text else "invalid_json",
             text=text,
-            prompt_tokens=getattr(usage, "prompt_tokens", None),
-            completion_tokens=getattr(usage, "completion_tokens", None),
-            reasoning_tokens=getattr(details, "reasoning_tokens", None),
+            prompt_tokens=_count(getattr(usage, "prompt_tokens", None)),
+            completion_tokens=_count(getattr(usage, "completion_tokens", None)),
+            reasoning_tokens=_count(getattr(details, "reasoning_tokens", None)),
             duration_s=duration,
-            error_message=None if text else "empty reply",
+            error_message=None if text else "empty or malformed reply",
         )
+
+
+def _count(value):
+    """Token usage is optional provider metadata; anything but an int is unknown."""
+    return value if type(value) is int else None
 
 
 def make_openrouter_client(model_path=None, budgets_path=None) -> OpenRouterClient:

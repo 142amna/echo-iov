@@ -4,6 +4,7 @@ Only the ingestion boundary receives loader tuples. diagnose_case accepts safe
 input exclusively. Persisted evidence snapshots are private and never agent views.
 """
 import argparse
+from collections import Counter
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -14,6 +15,7 @@ import platform
 from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 from echo_iov.agents.config import ROOT, load_budgets, load_model_config
@@ -291,16 +293,44 @@ def run_dataset(dataset, output_dir, *, config='B2', limit=None, case_ids=None,
     finally:
         summary['finished_at'] = utc_now()
         (output / 'run_summary.json').write_text(encoded(summary) + '\n', encoding='utf-8')
+        try:  # human-readable companion; never affects the machine-readable outputs
+            (output / 'summary.txt').write_text(text_summary(output, summary, config), encoding='utf-8')
+        except Exception:
+            pass
     return summary
+
+
+def text_summary(output, summary, config):
+    """Human-readable digest of run_summary.json + predictions.jsonl. Codes only:
+    no error messages, evidence values, labels or model text."""
+    path = Path(output) / 'predictions.jsonl'
+    rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()] if path.exists() else []
+    count = lambda key: ', '.join(f'{k}={v}' for k, v in sorted(
+        Counter(str(r[key]) for r in rows).items())) or 'none'
+    total = lambda key: sum(r[key] or 0 for r in rows)
+    lines = [f"ECHO-IoV run ({summary.get('runner_version')}) config={config} state={summary.get('state')}",
+             f"attempted={summary.get('attempted')} completed={summary.get('completed')} "
+             f"execution_failed={summary.get('execution_failed')} ingestion_failed={summary.get('ingestion_failed')}",
+             f"missing_requested_case_ids={summary.get('missing_requested_case_ids')}",
+             f"diagnosis: {count('diagnosis')}", f"decision_row: {count('decision_row')}",
+             f"requests: llm_calls={total('llm_calls')} retries={total('retries')} tool_calls={total('tool_calls')} "
+             f"challenges={total('challenges')} prompt_tokens={total('prompt_tokens')} "
+             f"completion_tokens={total('completion_tokens')}", "cases:"]
+    lines += [f"  {r['case_id']}  {r['status']:<16} {r['decision_row']:<3} {str(r['diagnosis']):<21} "
+              f"error={r['error_code'] or '-'} llm_calls={r['llm_calls']} runtime_s={r['runtime_s']}" for r in rows]
+    return '\n'.join(lines) + '\n'
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--dataset', required=True)
+    parser.add_argument('--dataset', default=os.getenv('ECHO_DATASET'),
+                        help='JSONL file; defaults to $ECHO_DATASET (no built-in path)')
     parser.add_argument('--output-dir', required=True)
     parser.add_argument('--config', choices=('FULL', 'A1', 'B2'), default='B2')
     parser.add_argument('--limit', type=int)
     parser.add_argument('--case-ids', help='JSON containing case_ids (existing A split-file shape)')
+    parser.add_argument('--case-id', action='append', dest='case_id_list', metavar='CASE_ID',
+                        help='select one case; repeat for a small batch (combinable with --case-ids)')
     parser.add_argument('--repetition', type=int, default=1)
     parser.add_argument('--seed', type=int)
     parser.add_argument('--thresholds', dest='thresholds_path')
@@ -308,14 +338,24 @@ def main(argv=None):
     parser.add_argument('--model', dest='model_path')
     parser.add_argument('--live', action='store_true')
     args = vars(parser.parse_args(argv))
+    if not args['dataset']:
+        parser.exit(2, 'No dataset: pass --dataset <file.jsonl> or set ECHO_DATASET. The validation file is '
+                       'medium_validation_sft.jsonl from the Monitoring-Dataset package '
+                       '(see docs/INTEGRATION_RUNBOOK.md).\n')
     try:
         ids_path = args.pop('case_ids')
-        args['case_ids'] = json.loads(Path(ids_path).read_text(encoding='utf-8'))['case_ids'] if ids_path else None
+        listed = args.pop('case_id_list') or []
+        ids = json.loads(Path(ids_path).read_text(encoding='utf-8'))['case_ids'] if ids_path else []
+        args['case_ids'] = list(dict.fromkeys(list(ids) + listed)) or None
         args['allow_live'] = args.pop('live')
         summary = run_dataset(**args)
     except (ValueError, OSError, ImportError, KeyError, TypeError) as exc:
         parser.exit(2, f'Runner could not start or persist output: {type(exc).__name__}. Check configuration, paths, dependencies and live opt-in.\n')
     print(encoded(summary))
+    try:
+        print((Path(args['output_dir']) / 'summary.txt').read_text(encoding='utf-8'), file=sys.stderr, end='')
+    except OSError:
+        pass
     return 0 if summary['state'] == 'complete' and summary['execution_failed'] == 0 else 1
 
 
