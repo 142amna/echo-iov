@@ -29,6 +29,7 @@ from echo_iov.evidence.store import EvidenceRecord, build_case_evidence
 from echo_iov.evidence.tools import ToolBackend
 
 AGENT_ORDER = ("FAA", "BNCA", "MFAA")
+CITATION_RULES = ("R-M1", "R-M2")  # see AgentLayer.pass_through_rule_citations
 PHASE_B_CONFIGS = {"FULL": True, "A1": False}   # FINAL_ARCHITECTURE section 12.1
 AGENT_CASE_KEYS = {"case_id", "window_duration_s", "raw"}
 CASE_EVIDENCE_KEYS = {"case_id", "window_duration_s", "manifest", "evidence"}
@@ -102,6 +103,43 @@ class AgentLayer:
                 break
         self.phase_a_visible_ids = self.visible_ids()
         return self.phase_a
+
+    def pass_through_rule_citations(self) -> list:
+        """Cite the catalog proof for a held R-M1/R-M2 'full' malicious_pattern claim.
+
+        The agent still chooses the rule, type, variant and strength; only its
+        evidence_ids are replaced, and only when the catalog says the rule holds
+        and every proof ID was delivered to that agent. The verifier is unchanged.
+        Live MFAA claims systematically omitted e2e_loss_ratio (c_4a0cb2e1be).
+        """
+        from echo_iov.rules.catalog import Invocation
+        from echo_iov.rules.context import DecisionContext
+        invocation = Invocation(DecisionContext(self.case_evidence, self.phase_a_visible_ids,
+                                                self.thresholds))
+        changed = []
+        for name in AGENT_ORDER:
+            turn = self.phase_a.get(name)
+            if turn is None or not turn.ok:
+                continue
+            delivered = self.phase_a_visible_ids.get(name, frozenset())
+            for i, claim in enumerate(turn.output.claims):
+                if claim.claim_type != "malicious_pattern" or claim.rule_id not in CITATION_RULES:
+                    continue
+                rule = invocation.rule(claim.rule_id)
+                if rule["status"] != "holds" or rule["variant"] != "full":
+                    continue
+                proofs = [sorted(p) for p in rule["alternative_evidence"]] + [sorted(rule["required_evidence"])]
+                proof = next((p for p in proofs if p and set(p) <= delivered), None)
+                if proof is None or sorted(claim.evidence_ids) == proof:
+                    continue
+                turn.output.claims[i] = claim.model_copy(update={"evidence_ids": proof})
+                self.ledger.events.append({"t": self.ledger.now(), "type": "citation_pass_through",
+                                           "agent": name, "claim_id": claim.claim_id,
+                                           "rule_id": claim.rule_id,
+                                           "agent_evidence_ids": list(claim.evidence_ids),
+                                           "evidence_ids": proof})
+                changed.append(claim.claim_id)
+        return changed
 
     @property
     def claims(self) -> list:
@@ -251,6 +289,7 @@ def run_case(case_evidence: dict, *, llm: LLMClient, verifier: Verifier,
     try:
         layer.run_phase_a(stop_on_error=True)
         _raise_first(layer.errors)
+        layer.pass_through_rule_citations()
         claims = layer.claims
         initial_claims = deepcopy(claims)
 

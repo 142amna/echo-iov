@@ -119,7 +119,7 @@ class Agent:
                             "error": resp["error"], "evidence": resp["evidence"]})
         try:
             follow_up = msgs + [{"role": "assistant", "content": first.output.model_dump_json()},
-                                prompts.revise_message(results)]
+                                prompts.revise_message(results, self.role)]
         except LeakageError as e:
             return TurnResult(self.agent, "A", error={"code": "schema_violation",
                                                       "message": f"leakage: {e}"})

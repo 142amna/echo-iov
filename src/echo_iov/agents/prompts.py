@@ -83,11 +83,28 @@ def phase_a_messages(role: Role, *, case_id: str, window_duration_s, manifest: d
     return msgs
 
 
-def revise_message(tool_results: list) -> dict:
+def _prerequisites_payload(role: Role) -> list:
+    """Other roles' rule definitions that this role's rules depend on (MFAA only).
+
+    Without them, live MFAA almost never selected R-M1/R-M2 even when they held
+    and their evidence was delivered (c_4a0cb2e1be investigation).
+    """
+    from echo_iov.agents.roles import ROLES
+    from echo_iov.rules.catalog import DEPS
+    needed = {d for r in role.rules for d in DEPS.get(r.rule_id, [])} - role.rule_ids
+    return [{"rule_id": r.rule_id, "description": r.description}
+            for other in ROLES.values() if other.agent != role.agent
+            for r in other.rules if r.rule_id in needed]
+
+
+def revise_message(tool_results: list, role: Role = None) -> dict:
     """Follow-up user message carrying the tool results of a Phase A request.
 
     tool_results: [{"request": {...}, "status": ..., "error": ..., "evidence": [records]}]
     """
+    prerequisites = _prerequisites_payload(role) if role is not None else []
+    prerequisite_text = ("prerequisite_rules (definitions of rules your rules depend on):\n"
+                         + json.dumps(prerequisites, indent=1) + "\n\n") if prerequisites else ""
     shown = [{"request": t["request"], "status": t["status"], "error": t["error"],
               "evidence": evidence_for_prompt(t["evidence"])} for t in tool_results]
     granted = [r for t in tool_results if t["status"] == "ok" for r in evidence_for_prompt(t["evidence"])]
@@ -108,7 +125,7 @@ def revise_message(tool_results: list) -> dict:
         "Distinguish received evidence, recorded missing values and present-but-invalid operands. "
         "Receiving an ID does not make its value valid. Now give your "
         "FINAL Phase A reply: evidence_requests must be [] and claims may cite the "
-        "evidence_ids you now have.\n\nFull results (JSON):\n"
+        "evidence_ids you now have.\n\n" + prerequisite_text + "Full results (JSON):\n"
         + json.dumps(shown, indent=1, default=str))}
     check_no_leakage(msg)
     return msg
