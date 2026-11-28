@@ -117,7 +117,11 @@ class Claim(_Strict):
 # ---- Section 9.1 Phase A turn output ----
 class EvidenceRequest(_Strict):
     tool: ToolName
-    args: dict[str, str] = Field(default_factory=dict)
+    # Required, with named keys in the provider schema: a free-form object let the
+    # live model omit args, which silently became {} and the request failed.
+    args: dict[str, str] = Field(json_schema_extra={
+        "properties": {"group": {"type": "string"}, "detail": {"type": "string"}},
+        "required": ["group", "detail"], "additionalProperties": False})
     reason: str
 
 

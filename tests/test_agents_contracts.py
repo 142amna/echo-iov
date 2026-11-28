@@ -32,6 +32,19 @@ def test_section_9_1_phase_a_valid():
     assert out.evidence_requests[0].args["group"] == "MOBILITY"
 
 
+def test_evidence_request_args_are_required_and_named_in_provider_schema():
+    # Regression (c_4a0cb2e1be, gpt-oss-120b): with a free-form optional args object the
+    # live MFAA replied {"tool": "get_evidence_group", "reason": ...}; args silently
+    # became {}, the tool call failed, and R-M1 could never cite LINK/QUEUE evidence.
+    schema = PhaseAOutput.model_json_schema()["$defs"]["EvidenceRequest"]
+    assert "args" in schema["required"]
+    assert set(schema["properties"]["args"]["required"]) == {"group", "detail"}
+    with pytest.raises(ValidationError):
+        PhaseAOutput.model_validate({
+            "agent": "MFAA", "case_id": CID, "claims": [],
+            "evidence_requests": [{"tool": "get_evidence_group", "reason": "Need link data"}]})
+
+
 def test_section_9_3_phase_b_valid():
     out = PhaseBOutput.model_validate({
         "agent": "MFAA", "case_id": CID, "action": "challenge",
