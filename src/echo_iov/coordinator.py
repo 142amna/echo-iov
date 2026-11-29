@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 from echo_iov.claim_verification import ACCEPTED, STRENGTH, _account, verify_batch
-from echo_iov.rules.catalog import Invocation, RULES
+from echo_iov.rules.catalog import Invocation, RULES, corroborated_blackhole_proof
 from echo_iov.rules.config import Thresholds
 from echo_iov.rules.context import DecisionContext
 
@@ -24,7 +24,7 @@ def _failure(case_id, trace_id, error):
                 agent_disagreement=False, error=error, trace_id=trace_id)
 
 
-def _decide(claims, results, rules, *, case_id, trace_id, disagreement):
+def _decide(claims, results, rules, *, case_id, trace_id, disagreement, blackhole_evidence=()):
     """Pure table over validated, final accounting. Isolation tests may inject faults."""
     pairs = [(c, r) for c, r in zip(claims, results)
              if r['status'] in ACCEPTED and r.get('diagnostic_eligible')
@@ -60,6 +60,13 @@ def _decide(claims, results, rules, *, case_id, trace_id, disagreement):
     elif corroborated and not benign:
         row, diagnosis, reason, selected = 'D3', 'malicious_consistent', 'none', [corroborated[0]]
         explanation = f"Strong {selected[0][0]['cause']} support has local and delivery-counter corroboration; no moderate benign claim remains. Consistent with a pattern, not proof of intent."
+    elif blackhole_evidence:
+        row, diagnosis, reason = 'D7', 'malicious_consistent', 'none'
+        extra.update(blackhole_evidence)
+        explanation = (
+            'Corroborated blackhole pattern meets the frozen local loss, end-to-end loss, '
+            'and reported queue-drop thresholds. Counter reconciliation and watchdog '
+            'agreement support the diagnosis.')
     elif benign and not malicious:
         row, diagnosis, reason, selected = 'D4', 'benign', 'none', [benign[0]]
         explanation = f"Verified {selected[0][0]['cause']} support; no moderate or strong malicious claim remains."
@@ -79,7 +86,7 @@ def _decide(claims, results, rules, *, case_id, trace_id, disagreement):
     if untested:
         explanation += ' Untested: ' + ', '.join(untested) + '.'
     alternative = _empty_alternative()
-    if pairs:
+    if pairs or blackhole_evidence:
         reference = diagnosis if diagnosis != 'inconclusive' else pairs[0][0]['hypothesis']
         opposite = 'benign' if reference == 'malicious_consistent' else 'malicious_consistent'
         candidate = next((p for p in pairs if p[0]['hypothesis'] == opposite), None)
@@ -97,6 +104,7 @@ def _decide(claims, results, rules, *, case_id, trace_id, disagreement):
 class Coordinator:
     thresholds: Thresholds
     name: str = 'stage7-coordinator'
+    use_corroborated_blackhole: bool = False
 
     def __post_init__(self):
         if not isinstance(self.thresholds, Thresholds):
@@ -153,6 +161,9 @@ class Coordinator:
             rule_list = [invocation.rule(c['rule_id']) if c['rule_id'] in RULES else None for c in claims]
             _account(claims, safe, rule_list)
             rules = {rid: invocation.rule(rid) for rid in RULES}
+            blackhole_evidence = (
+                corroborated_blackhole_proof(invocation, rules)
+                if self.use_corroborated_blackhole and producer == 'agents' else ())
             # Shape validity is distinct from truth/citation rejection. Authenticate using envelope owners.
             from echo_iov.agents.contracts import Claim
             hypotheses = []
@@ -165,7 +176,8 @@ class Coordinator:
                         and c['claim_type'] in ('benign_explanation', 'malicious_pattern')):
                     hypotheses.append((owner, c['hypothesis']))
             disagreement = producer == 'agents' and any(a != b and h != k for a, h in hypotheses for b, k in hypotheses)
-            return _decide(claims, safe, rules, case_id=case_id, trace_id=trace_id, disagreement=disagreement)
+            return _decide(claims, safe, rules, case_id=case_id, trace_id=trace_id,
+                           disagreement=disagreement, blackhole_evidence=blackhole_evidence)
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
             return _failure(case_id, trace_id, dict(code='schema_violation', message=str(exc)))
 

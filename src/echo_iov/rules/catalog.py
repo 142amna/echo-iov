@@ -1,5 +1,6 @@
 """Full C-local catalog. No claims, labels, coordinator policy or tool dispatch."""
 from dataclasses import dataclass
+from struct import pack, unpack
 from echo_iov.rules.context import numeric
 from echo_iov.rules.config import Thresholds
 from echo_iov.rules.engine import evaluate_stage3_rule, checked_derived
@@ -295,3 +296,37 @@ def evaluate_all(*,context):
     if not isinstance(context.thresholds,Thresholds): raise ValueError('explicit Stage 4 Thresholds required')
     invocation=Invocation(context)
     return [invocation.rule(r) for r in RULES]
+
+
+# Frozen positive leaf of the depth-four tree fitted on medium_train.
+# The tree evaluates inputs in binary32, so use the same precision at boundaries.
+BLACKHOLE_LOCAL_LOSS = 0.8945906460285187
+BLACKHOLE_END_TO_END_LOSS = 0.7797826528549194
+BLACKHOLE_QUEUE_DROP = 0.40084999799728394
+
+
+def corroborated_blackhole_proof(invocation, rules):
+    """Return native evidence for the additional blackhole decision, if eligible."""
+    if any(rules[rid]['strength_cap'] == 'strong' for rid in ('R-M1', 'R-M2')):
+        return ()
+    counters, observers = rules['R-F2'], rules['R-F3']
+    if counters['outcome'] != 'consistent' or observers['outcome'] != 'agree':
+        return ()
+    benign_checks = [rules[rid] for rid in ('R-B1', 'R-B2', 'R-B3', 'R-B4')]
+    if any(check['status'] == U for check in benign_checks):
+        return ()
+    queue = invocation.operand('QUEUE.queue_drop_percent')
+    if queue.blockers:
+        return ()
+    figures = counters['value_summary']
+    local, end_to_end = figures['wd_loss_ratio'], figures['e2e_loss_ratio']
+    if min(local, end_to_end) <= invocation.t.loss_low:
+        return ()
+    local, end_to_end, drop = unpack('!3f', pack('!3f', local, end_to_end, queue.value / 100))
+    if not (local > BLACKHOLE_LOCAL_LOSS and end_to_end > BLACKHOLE_END_TO_END_LOSS
+            and drop <= BLACKHOLE_QUEUE_DROP):
+        return ()
+    evidence = set(queue.proof)
+    for rule in (counters, observers, *benign_checks):
+        evidence.update(rule['required_evidence'])
+    return tuple(sorted(evidence))

@@ -132,7 +132,8 @@ def diagnose_case(safe_case, *, config, thresholds, budgets, llm=None, repetitio
         else:
             trace = run_case(prepared, llm=llm, verifier=ClaimVerifier(thresholds),
                              resolver=ChallengeResolver(thresholds) if config == 'FULL' else None,
-                             coordinator=Coordinator(thresholds), budgets=budgets,
+                             coordinator=Coordinator(thresholds, use_corroborated_blackhole=config == 'FULL'),
+                             budgets=budgets,
                              config=config, thresholds=thresholds, repetition=repetition, seed=seed)
     except Exception as exc:
         trace = failed_trace(cid, trace_id, config, thresholds, stage, exc)
