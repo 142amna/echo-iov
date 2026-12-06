@@ -1,0 +1,6 @@
+configuration,attempted,completed,failures,accuracy_pct,macro_f1_pct,coverage_pct,decided_accuracy_pct,malicious_recall_pct,false_accusations,benign_denominator,false_accusation_rate_pct
+B0,1000,1000,0,67.6,47.98,100.0,67.6,59.64,21,499,4.21
+B1,1000,999,1,51.05,34.98,91.8,54.47,20.48,24,499,4.81
+B2,1000,1000,0,55.3,37.74,93.0,57.53,16.57,4,499,0.8
+A1,1000,990,10,39.7,31.04,55.3,56.6,4.56,4,493,0.81
+FULL,1000,996,4,48.19,45.64,58.9,69.27,35.05,3,496,0.6
