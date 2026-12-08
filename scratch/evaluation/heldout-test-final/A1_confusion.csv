@@ -1,0 +1,4 @@
+actual,benign,inconclusive,malicious_consistent
+benign,132,99,2
+inconclusive,44,50,0
+malicious_consistent,89,76,4

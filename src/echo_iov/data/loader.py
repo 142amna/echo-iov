@@ -20,9 +20,13 @@ def _strip_hidden_fields(evidence: dict) -> dict:
     window.pop("start_s", None)
     window.pop("end_s", None)
 
-    raw = safe.get("raw_sources", {})
-    raw.get("protocol_message", {}).pop("willingness_samples", None)
-    raw.get("blockchain_read", {}).pop("payment_status", None)
+    # DATASET_SCHEMA 4: a source may be absent or null; null stays null (missing
+    # evidence downstream), it must not crash the hidden-field strip.
+    raw = safe.get("raw_sources") or {}
+    for source, hidden in (("protocol_message", "willingness_samples"),
+                           ("blockchain_read", "payment_status")):
+        if isinstance(raw.get(source), dict):
+            raw[source].pop(hidden, None)
 
     return safe
 

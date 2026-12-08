@@ -1,0 +1,6 @@
+configuration,matched_cases,accuracy_pct,macro_f1_pct,malicious_recall_pct,false_accusations,false_accusation_rate_pct
+B0,974,67.25,47.78,60.86,73,11.28
+B1,974,51.75,35.38,18.96,37,5.72
+B2,974,53.39,34.58,15.29,7,1.08
+A1,974,37.68,29.52,4.89,2,0.31
+FULL,974,48.46,45.56,34.86,2,0.31

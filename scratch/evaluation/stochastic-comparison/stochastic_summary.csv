@@ -1,0 +1,4 @@
+configuration,accuracy_pct_mean,accuracy_pct_sd,macro_f1_pct_mean,macro_f1_pct_sd,malicious_recall_pct_mean,malicious_recall_pct_sd,false_accusation_rate_pct_mean,false_accusation_rate_pct_sd
+B1,40.2222,0.3849,32.9281,2.1935,20.6667,3.0551,5.3333,0.5774
+A1,27.0509,2.0795,22.874,2.3812,4.1241,2.1049,0.0,0.0
+FULL,40.6729,2.3086,42.0958,2.3862,35.305,3.1015,0.3333,0.5774

@@ -1,3 +1,19 @@
+> Current C update, 16 November 2026: Stage 7 is committed/pushed at 9ab8be1 on
+> integration/b-c. Approved MFAA dependency access and complete FULL/A1/B2
+> data-to-diagnosis runner are implemented locally, uncommitted. See
+> [runner record](DATA_TO_DIAGNOSIS_RUNNER.md). Offline: 623 passed, 5 skipped,
+> 2 deselected, SDK module excluded. One validation B2 wiring smoke passed;
+> no dataset-level validation or live-model accuracy is claimed. D retains
+> validation assessment, scoring, metrics and final experiments. Older text below
+> is historical. D handoff/PDF remains separately approval-gated.
+>
+> Member C scoped update, 16 November 2026: local Stage 7 coordinator/B2 adapter
+> implemented on integration/b-c, uncommitted. Available offline suite: 591 passed,
+> 5 skipped, 2 deselected; SDK module excluded. See [current integration](AGENT_INTEGRATION.md).
+> D runner/shared schemas, real-model checks, B2 validation run and team freeze remain
+> pending. This is a C-local update, not a team-wide completion declaration; the
+> original planning checkpoint below is retained as historical context.
+
 # PROJECT_STATUS.md — ECHO-IoV
 
 **Last updated:** Saturday 7 Nov 2026 (v0.2) · **Phase:** planning handoff complete, **no code written yet** · **Deadline: Sunday 22 Nov 2026 (decided by the team)**

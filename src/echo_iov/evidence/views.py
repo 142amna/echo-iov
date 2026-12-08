@@ -31,7 +31,10 @@ DEFAULT_FIELDS = {
     "FAA": LOSS_FIGURES | WD_RAW | CTR_RAW | INDEP_SUMMARY,
     "BNCA": LOSS_FIGURES | QUEUE_SUMMARY | QUEUE_SERIES
             | LINK_SUMMARY | LINK_SERIES | MOBILITY_SUMMARY | MOBILITY_SERIES,
-    "MFAA": LOSS_FIGURES | HISTORY_FIELDS,
+    # Mobility is needed to check R-M2 without spending a third retrieval call
+    # after LINK and QUEUE. Counters support explicit absence/zero-denominator
+    # checks; neither grants watchdog reports or raw time series.
+    "MFAA": LOSS_FIGURES | HISTORY_FIELDS | MOBILITY_SUMMARY | CTR_RAW,
 }
 
 # Requestable via a logged tool call: (agent, group) -> {detail: fields}
@@ -59,12 +62,37 @@ def home_group(record) -> str:
     return HOME_GROUP.get(record.field, record.group)
 
 
+def _with_missing_sources(selected: list, evidence: list) -> list:
+    """Deliver native missing ancestors, never present private source values.
+
+    Catalog blockers can name a missing source behind a delivered summary.
+    These availability records are actual delivery, not reference-only proof.
+    """
+    by_id = {r.evidence_id: r for r in evidence}
+    delivered = {r.evidence_id for r in selected}
+    pending = [p for r in selected for p in r.derived_from]
+    visited = set()
+    while pending:
+        eid = pending.pop()
+        if eid in visited:
+            continue
+        visited.add(eid)
+        record = by_id.get(eid)
+        if record is None:
+            continue
+        if record.availability == "missing" and record.value is None:
+            delivered.add(eid)
+        pending.extend(record.derived_from)
+    return [r for r in evidence if r.evidence_id in delivered]
+
+
 def view_for(agent: str, evidence: list) -> list:
     """Default view: records the agent sees without making a request."""
     if agent not in DEFAULT_FIELDS:
         raise ValueError(f"unknown agent: {agent}")
     allowed = DEFAULT_FIELDS[agent]
-    return [r for r in evidence if r.field in allowed]
+    selected = [r for r in evidence if r.field in allowed]
+    return _with_missing_sources(selected, evidence) if agent == "MFAA" else selected
 
 
 def can_request(agent: str, group: str, detail: str) -> bool:
@@ -77,4 +105,5 @@ def requested_records(agent: str, group: str, detail: str, evidence: list) -> li
     if not can_request(agent, group, detail):
         raise PermissionError(f"{agent} may not request {group}/{detail}")
     fields = REQUESTABLE[(agent, group)][detail]
-    return [r for r in evidence if r.field in fields and home_group(r) == group]
+    selected = [r for r in evidence if r.field in fields and home_group(r) == group]
+    return _with_missing_sources(selected, evidence) if agent == "MFAA" else selected

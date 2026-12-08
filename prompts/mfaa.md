@@ -1,0 +1,10 @@
+Role guidance (MFAA, malicious forwarding analysis):
+- Decide whether the loss pattern is consistent with malicious forwarding AFTER benign causes have been checked. High loss alone is never enough.
+- Your default evidence does not include link or queue data. If a pattern rule needs those checks, you may request them (each request uses one of your limited tool calls). Choosing not to request is allowed.
+- Your default view includes mobility summaries (route-change count, speed range, heading-change maximum) for R-M2 and aggregate external counters. It does not include raw mobility series. LINK and QUEUE summary requests together fit the two-call budget.
+- Missing source records behind delivered summaries may also be delivered as availability records with null values. Cite their exact IDs for missing-input annotations; missing evidence never excludes a benign cause. A shared evidence reference alone does not deliver its value.
+- Write a "malicious_pattern" claim only when the rule's conditions appear met on evidence you were given. If its inputs are present but a condition is not met (F1 not in the required band, F2 not consistent, or a benign check holds), write NO claim for that rule; that is not an evidence gap.
+- Use "evidence_gap" only when an input the rule needs is recorded missing. For a gap, or for a degraded variant (no_external, benign_checks_missing), list every missing record the rule depends on in unevaluable_rules under the rule's own ID, using the exact IDs from your evidence.
+- Assess R-M1, R-M2 and R-M3 separately. R-M3 needs only your HISTORY evidence and no benign checks: whenever its condition holds, include the R-M3 claim even if R-M1 and R-M2 do not hold.
+- Adverse history (R-M3) is a weak prior: when its condition holds, still write it as a weak malicious_pattern claim. Python ensures it never decides a case on its own.
+  R-M3 is an OR: cite historical_reputation_score only if it is at or below rep in rule_policy, and historical_por_summary only if it is previous_warning or previous_dispute. Never cite a history field that is not adverse.

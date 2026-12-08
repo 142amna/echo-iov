@@ -1,0 +1,1544 @@
+{
+  "agents": {
+    "BNCA": {
+      "phase_a": {
+        "output": {
+          "agent": "BNCA",
+          "case_id": "c_f80cf68ce8",
+          "claims": [
+            {
+              "agent": "BNCA",
+              "basis": "observed",
+              "case_id": "c_f80cf68ce8",
+              "cause": "none",
+              "claim_id": "c_f80cf68ce8:BNCA:1",
+              "claim_type": "observation",
+              "evidence_ids": [
+                "c_f80cf68ce8:QUEUE.queue_drop_percent"
+              ],
+              "hypothesis": "none",
+              "rule_id": "R-B2",
+              "rule_outcome": "no_congestion_signs",
+              "rule_variant": null,
+              "statement": "Queue drop percent (5.8%) is below the congestion threshold (16.54%).",
+              "strength": null,
+              "unevaluable_rules": []
+            },
+            {
+              "agent": "BNCA",
+              "basis": "inferred",
+              "case_id": "c_f80cf68ce8",
+              "cause": "normal_operation",
+              "claim_id": "c_f80cf68ce8:BNCA:2",
+              "claim_type": "benign_explanation",
+              "evidence_ids": [
+                "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+                "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+                "c_f80cf68ce8:DERIVED.counters_consistent"
+              ],
+              "hypothesis": "benign",
+              "rule_id": "R-B5",
+              "rule_outcome": null,
+              "rule_variant": "corroborated",
+              "statement": "Watchdog loss ratio (0.094) and end‑to‑end loss ratio (0.084) are below the low‑loss threshold and counters are consistent, indicating normal operation.",
+              "strength": "strong",
+              "unevaluable_rules": []
+            }
+          ],
+          "evidence_requests": []
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "phase_b": {
+        "output": {
+          "action": "no_action",
+          "agent": "BNCA",
+          "case_id": "c_f80cf68ce8",
+          "challenge": null,
+          "reason": "No contradictory evidence available for the other agent's claim."
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "shared_claim_ids": [
+        "c_f80cf68ce8:MFAA:1"
+      ],
+      "shared_reference_ids": [
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ],
+      "visible_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.heading_change_max",
+        "c_f80cf68ce8:DERIVED.queue_occ_mean",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.rssi_down_mean",
+        "c_f80cf68ce8:DERIVED.rssi_up_mean",
+        "c_f80cf68ce8:DERIVED.rssi_wd_mean",
+        "c_f80cf68ce8:DERIVED.speed_range",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:LINK.monitored_to_downstream_rssi_dbm_samples",
+        "c_f80cf68ce8:LINK.upstream_to_monitored_rssi_dbm_samples",
+        "c_f80cf68ce8:LINK.watchdog_measured_rssi_from_node_dbm_samples",
+        "c_f80cf68ce8:MOBILITY.heading_samples_deg",
+        "c_f80cf68ce8:MOBILITY.observed_route_change_count",
+        "c_f80cf68ce8:MOBILITY.speed_samples_mps",
+        "c_f80cf68ce8:QUEUE.queue_drop_percent",
+        "c_f80cf68ce8:QUEUE.queue_occupancy_percent_samples"
+      ]
+    },
+    "FAA": {
+      "phase_a": {
+        "output": {
+          "agent": "FAA",
+          "case_id": "c_f80cf68ce8",
+          "claims": [
+            {
+              "agent": "FAA",
+              "basis": "observed",
+              "case_id": "c_f80cf68ce8",
+              "cause": "none",
+              "claim_id": "c_f80cf68ce8:FAA:1",
+              "claim_type": "observation",
+              "evidence_ids": [
+                "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+              ],
+              "hypothesis": "none",
+              "rule_id": "R-F1",
+              "rule_outcome": "low",
+              "rule_variant": "standard",
+              "statement": "The derived wd_loss_ratio is 0.094, which is below the low‑loss threshold, indicating low loss.",
+              "strength": null,
+              "unevaluable_rules": []
+            },
+            {
+              "agent": "FAA",
+              "basis": "observed",
+              "case_id": "c_f80cf68ce8",
+              "cause": "none",
+              "claim_id": "c_f80cf68ce8:FAA:2",
+              "claim_type": "observation",
+              "evidence_ids": [
+                "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+                "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+                "c_f80cf68ce8:DERIVED.recon_gap",
+                "c_f80cf68ce8:DERIVED.counters_consistent"
+              ],
+              "hypothesis": "none",
+              "rule_id": "R-F2",
+              "rule_outcome": "consistent",
+              "rule_variant": "standard",
+              "statement": "Counters are consistent: wd_loss_ratio 0.094, e2e_loss_ratio 0.084, recon_gap –0.010 within recon threshold, and counters_consistent true.",
+              "strength": null,
+              "unevaluable_rules": []
+            },
+            {
+              "agent": "FAA",
+              "basis": "observed",
+              "case_id": "c_f80cf68ce8",
+              "cause": "none",
+              "claim_id": "c_f80cf68ce8:FAA:3",
+              "claim_type": "observation",
+              "evidence_ids": [
+                "c_f80cf68ce8:DERIVED.indep_diff"
+              ],
+              "hypothesis": "none",
+              "rule_id": "R-F3",
+              "rule_outcome": "agree",
+              "rule_variant": "standard",
+              "statement": "The independent watchdog difference indep_diff 0.082 is below the agree threshold, so observers agree.",
+              "strength": null,
+              "unevaluable_rules": []
+            }
+          ],
+          "evidence_requests": []
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "phase_b": {
+        "output": {
+          "action": "no_action",
+          "agent": "FAA",
+          "case_id": "c_f80cf68ce8",
+          "challenge": null,
+          "reason": null
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "shared_claim_ids": [
+        "c_f80cf68ce8:BNCA:2",
+        "c_f80cf68ce8:MFAA:1"
+      ],
+      "shared_reference_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ],
+      "visible_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.indep_diff",
+        "c_f80cf68ce8:DERIVED.indep_loss_mean",
+        "c_f80cf68ce8:DERIVED.indep_n_reports",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter",
+        "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+        "c_f80cf68ce8:WD_DIRECT.avg_forwarding_delay_ms",
+        "c_f80cf68ce8:WD_DIRECT.packets_overheard_forwarded",
+        "c_f80cf68ce8:WD_DIRECT.packets_overheard_received"
+      ]
+    },
+    "MFAA": {
+      "phase_a": {
+        "output": {
+          "agent": "MFAA",
+          "case_id": "c_f80cf68ce8",
+          "claims": [
+            {
+              "agent": "MFAA",
+              "basis": "inferred",
+              "case_id": "c_f80cf68ce8",
+              "cause": "adverse_history",
+              "claim_id": "c_f80cf68ce8:MFAA:1",
+              "claim_type": "malicious_pattern",
+              "evidence_ids": [
+                "c_f80cf68ce8:HISTORY.historical_reputation_score"
+              ],
+              "hypothesis": "malicious_consistent",
+              "rule_id": "R-M3",
+              "rule_outcome": null,
+              "rule_variant": "standard",
+              "statement": "Historical reputation score 0.491 is at or below the policy threshold 0.65, indicating adverse history.",
+              "strength": "weak",
+              "unevaluable_rules": []
+            }
+          ],
+          "evidence_requests": []
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "phase_b": {
+        "output": {
+          "action": "no_action",
+          "agent": "MFAA",
+          "case_id": "c_f80cf68ce8",
+          "challenge": null,
+          "reason": null
+        },
+        "status": "ok",
+        "warnings": []
+      },
+      "shared_claim_ids": [
+        "c_f80cf68ce8:BNCA:2"
+      ],
+      "shared_reference_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ],
+      "visible_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.heading_change_max",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.speed_range",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter",
+        "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+        "c_f80cf68ce8:HISTORY.historical_por_summary",
+        "c_f80cf68ce8:HISTORY.historical_reputation_score",
+        "c_f80cf68ce8:MOBILITY.observed_route_change_count"
+      ]
+    }
+  },
+  "challenges": [],
+  "claims": [
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:1",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F1",
+      "rule_outcome": "low",
+      "rule_variant": "standard",
+      "statement": "The derived wd_loss_ratio is 0.094, which is below the low‑loss threshold, indicating low loss.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:2",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.counters_consistent"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F2",
+      "rule_outcome": "consistent",
+      "rule_variant": "standard",
+      "statement": "Counters are consistent: wd_loss_ratio 0.094, e2e_loss_ratio 0.084, recon_gap –0.010 within recon threshold, and counters_consistent true.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:3",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.indep_diff"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F3",
+      "rule_outcome": "agree",
+      "rule_variant": "standard",
+      "statement": "The independent watchdog difference indep_diff 0.082 is below the agree threshold, so observers agree.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "BNCA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:BNCA:1",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:QUEUE.queue_drop_percent"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-B2",
+      "rule_outcome": "no_congestion_signs",
+      "rule_variant": null,
+      "statement": "Queue drop percent (5.8%) is below the congestion threshold (16.54%).",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "BNCA",
+      "basis": "inferred",
+      "case_id": "c_f80cf68ce8",
+      "cause": "normal_operation",
+      "claim_id": "c_f80cf68ce8:BNCA:2",
+      "claim_type": "benign_explanation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.counters_consistent"
+      ],
+      "hypothesis": "benign",
+      "rule_id": "R-B5",
+      "rule_outcome": null,
+      "rule_variant": "corroborated",
+      "statement": "Watchdog loss ratio (0.094) and end‑to‑end loss ratio (0.084) are below the low‑loss threshold and counters are consistent, indicating normal operation.",
+      "strength": "strong",
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "MFAA",
+      "basis": "inferred",
+      "case_id": "c_f80cf68ce8",
+      "cause": "adverse_history",
+      "claim_id": "c_f80cf68ce8:MFAA:1",
+      "claim_type": "malicious_pattern",
+      "evidence_ids": [
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ],
+      "hypothesis": "malicious_consistent",
+      "rule_id": "R-M3",
+      "rule_outcome": null,
+      "rule_variant": "standard",
+      "statement": "Historical reputation score 0.491 is at or below the policy threshold 0.65, indicating adverse history.",
+      "strength": "weak",
+      "unevaluable_rules": []
+    }
+  ],
+  "compatibility_revision": "bc-claims-1",
+  "components": {
+    "coordinator": "stage7-coordinator",
+    "resolver": "stage6-challenge-resolver",
+    "verifier": "stage5-catalog-verifier"
+  },
+  "config": "FULL",
+  "counts": {
+    "challenges": 0,
+    "initial_llm_calls": 6,
+    "llm_calls": 6,
+    "retries": 0,
+    "tool_calls": 0
+  },
+  "events": [
+    {
+      "agent": "FAA",
+      "args": {},
+      "error_code": null,
+      "reason": "read manifest",
+      "status": "ok",
+      "t": 0.0,
+      "tool": "list_evidence",
+      "type": "tool_call"
+    },
+    {
+      "agent": "FAA",
+      "attempt": 1,
+      "completion_tokens": 688,
+      "duration_s": 5.128,
+      "phase": "A",
+      "prompt_tokens": 3299,
+      "reasoning_tokens": 216,
+      "status": "ok",
+      "t": 5.132,
+      "type": "llm_call"
+    },
+    {
+      "agent": "BNCA",
+      "args": {},
+      "error_code": null,
+      "reason": "read manifest",
+      "status": "ok",
+      "t": 5.132,
+      "tool": "list_evidence",
+      "type": "tool_call"
+    },
+    {
+      "agent": "BNCA",
+      "attempt": 1,
+      "completion_tokens": 836,
+      "duration_s": 4.927,
+      "phase": "A",
+      "prompt_tokens": 4802,
+      "reasoning_tokens": 365,
+      "status": "ok",
+      "t": 10.066,
+      "type": "llm_call"
+    },
+    {
+      "agent": "MFAA",
+      "args": {},
+      "error_code": null,
+      "reason": "read manifest",
+      "status": "ok",
+      "t": 10.066,
+      "tool": "list_evidence",
+      "type": "tool_call"
+    },
+    {
+      "agent": "MFAA",
+      "attempt": 1,
+      "completion_tokens": 389,
+      "duration_s": 2.864,
+      "phase": "A",
+      "prompt_tokens": 3949,
+      "reasoning_tokens": 166,
+      "status": "ok",
+      "t": 12.934,
+      "type": "llm_call"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:FAA:1",
+      "type": "verifier"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:FAA:2",
+      "type": "verifier"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:FAA:3",
+      "type": "verifier"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:BNCA:1",
+      "type": "verifier"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:BNCA:2",
+      "type": "verifier"
+    },
+    {
+      "challenge_outcome": null,
+      "reasons": [],
+      "status": "accepted",
+      "t": 12.936,
+      "target_id": "c_f80cf68ce8:MFAA:1",
+      "type": "verifier"
+    },
+    {
+      "agent": "FAA",
+      "attempt": 1,
+      "completion_tokens": 49,
+      "duration_s": 0.723,
+      "phase": "B",
+      "prompt_tokens": 3017,
+      "reasoning_tokens": 24,
+      "status": "ok",
+      "t": 13.665,
+      "type": "llm_call"
+    },
+    {
+      "agent": "BNCA",
+      "attempt": 1,
+      "completion_tokens": 122,
+      "duration_s": 0.801,
+      "phase": "B",
+      "prompt_tokens": 4661,
+      "reasoning_tokens": 55,
+      "status": "ok",
+      "t": 14.469,
+      "type": "llm_call"
+    },
+    {
+      "agent": "MFAA",
+      "attempt": 1,
+      "completion_tokens": 125,
+      "duration_s": 0.763,
+      "phase": "B",
+      "prompt_tokens": 3784,
+      "reasoning_tokens": 74,
+      "status": "ok",
+      "t": 15.235,
+      "type": "llm_call"
+    },
+    {
+      "decision_row": "D4",
+      "diagnosis": "benign",
+      "t": 15.24,
+      "type": "coordinator"
+    }
+  ],
+  "initial_claims": [
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:1",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F1",
+      "rule_outcome": "low",
+      "rule_variant": "standard",
+      "statement": "The derived wd_loss_ratio is 0.094, which is below the low‑loss threshold, indicating low loss.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:2",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.counters_consistent"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F2",
+      "rule_outcome": "consistent",
+      "rule_variant": "standard",
+      "statement": "Counters are consistent: wd_loss_ratio 0.094, e2e_loss_ratio 0.084, recon_gap –0.010 within recon threshold, and counters_consistent true.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "FAA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:FAA:3",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.indep_diff"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-F3",
+      "rule_outcome": "agree",
+      "rule_variant": "standard",
+      "statement": "The independent watchdog difference indep_diff 0.082 is below the agree threshold, so observers agree.",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "BNCA",
+      "basis": "observed",
+      "case_id": "c_f80cf68ce8",
+      "cause": "none",
+      "claim_id": "c_f80cf68ce8:BNCA:1",
+      "claim_type": "observation",
+      "evidence_ids": [
+        "c_f80cf68ce8:QUEUE.queue_drop_percent"
+      ],
+      "hypothesis": "none",
+      "rule_id": "R-B2",
+      "rule_outcome": "no_congestion_signs",
+      "rule_variant": null,
+      "statement": "Queue drop percent (5.8%) is below the congestion threshold (16.54%).",
+      "strength": null,
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "BNCA",
+      "basis": "inferred",
+      "case_id": "c_f80cf68ce8",
+      "cause": "normal_operation",
+      "claim_id": "c_f80cf68ce8:BNCA:2",
+      "claim_type": "benign_explanation",
+      "evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.counters_consistent"
+      ],
+      "hypothesis": "benign",
+      "rule_id": "R-B5",
+      "rule_outcome": null,
+      "rule_variant": "corroborated",
+      "statement": "Watchdog loss ratio (0.094) and end‑to‑end loss ratio (0.084) are below the low‑loss threshold and counters are consistent, indicating normal operation.",
+      "strength": "strong",
+      "unevaluable_rules": []
+    },
+    {
+      "agent": "MFAA",
+      "basis": "inferred",
+      "case_id": "c_f80cf68ce8",
+      "cause": "adverse_history",
+      "claim_id": "c_f80cf68ce8:MFAA:1",
+      "claim_type": "malicious_pattern",
+      "evidence_ids": [
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ],
+      "hypothesis": "malicious_consistent",
+      "rule_id": "R-M3",
+      "rule_outcome": null,
+      "rule_variant": "standard",
+      "statement": "Historical reputation score 0.491 is at or below the policy threshold 0.65, indicating adverse history.",
+      "strength": "weak",
+      "unevaluable_rules": []
+    }
+  ],
+  "initial_verifier_results": [
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:2",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:3",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.indep_diff"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:BNCA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:QUEUE.queue_drop_percent"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": true,
+      "diagnostic_families": [
+        "end_to_end_delivery",
+        "overheard_forwarding"
+      ],
+      "duplicate_of": null,
+      "effective_strength": "strong",
+      "family_representatives": {
+        "end_to_end_delivery": "c_f80cf68ce8:BNCA:2",
+        "overheard_forwarding": "c_f80cf68ce8:BNCA:2"
+      },
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:BNCA:2",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": true,
+      "diagnostic_families": [
+        "history"
+      ],
+      "duplicate_of": null,
+      "effective_strength": "weak",
+      "family_representatives": {
+        "history": "c_f80cf68ce8:MFAA:1"
+      },
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:MFAA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ]
+    }
+  ],
+  "manifest_sha256": "fedc39050f115409584a76d3d8feea7bdb05ccae42bcf2f7a08038628e26b693",
+  "model": {
+    "json_schema_output": true,
+    "max_output_tokens": 2000,
+    "name": "openai/gpt-oss-120b",
+    "provider": "openrouter",
+    "reasoning_effort": "low",
+    "seed": 1,
+    "temperature": 0.2
+  },
+  "phase_a_visible_ids": {
+    "BNCA": [
+      "c_f80cf68ce8:DERIVED.counters_consistent",
+      "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+      "c_f80cf68ce8:DERIVED.heading_change_max",
+      "c_f80cf68ce8:DERIVED.queue_occ_mean",
+      "c_f80cf68ce8:DERIVED.recon_gap",
+      "c_f80cf68ce8:DERIVED.rssi_down_mean",
+      "c_f80cf68ce8:DERIVED.rssi_up_mean",
+      "c_f80cf68ce8:DERIVED.rssi_wd_mean",
+      "c_f80cf68ce8:DERIVED.speed_range",
+      "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+      "c_f80cf68ce8:LINK.monitored_to_downstream_rssi_dbm_samples",
+      "c_f80cf68ce8:LINK.upstream_to_monitored_rssi_dbm_samples",
+      "c_f80cf68ce8:LINK.watchdog_measured_rssi_from_node_dbm_samples",
+      "c_f80cf68ce8:MOBILITY.heading_samples_deg",
+      "c_f80cf68ce8:MOBILITY.observed_route_change_count",
+      "c_f80cf68ce8:MOBILITY.speed_samples_mps",
+      "c_f80cf68ce8:QUEUE.queue_drop_percent",
+      "c_f80cf68ce8:QUEUE.queue_occupancy_percent_samples"
+    ],
+    "FAA": [
+      "c_f80cf68ce8:DERIVED.counters_consistent",
+      "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+      "c_f80cf68ce8:DERIVED.indep_diff",
+      "c_f80cf68ce8:DERIVED.indep_loss_mean",
+      "c_f80cf68ce8:DERIVED.indep_n_reports",
+      "c_f80cf68ce8:DERIVED.recon_gap",
+      "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+      "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter",
+      "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+      "c_f80cf68ce8:WD_DIRECT.avg_forwarding_delay_ms",
+      "c_f80cf68ce8:WD_DIRECT.packets_overheard_forwarded",
+      "c_f80cf68ce8:WD_DIRECT.packets_overheard_received"
+    ],
+    "MFAA": [
+      "c_f80cf68ce8:DERIVED.counters_consistent",
+      "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+      "c_f80cf68ce8:DERIVED.heading_change_max",
+      "c_f80cf68ce8:DERIVED.recon_gap",
+      "c_f80cf68ce8:DERIVED.speed_range",
+      "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+      "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter",
+      "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+      "c_f80cf68ce8:HISTORY.historical_por_summary",
+      "c_f80cf68ce8:HISTORY.historical_reputation_score",
+      "c_f80cf68ce8:MOBILITY.observed_route_change_count"
+    ]
+  },
+  "phase_b_actions": {
+    "BNCA": "no_action",
+    "FAA": "no_action",
+    "MFAA": "no_action"
+  },
+  "repetition": 1,
+  "result": {
+    "agent_disagreement": true,
+    "benign_untested": [],
+    "case_id": "c_f80cf68ce8",
+    "decision_basis": [
+      "c_f80cf68ce8:BNCA:2"
+    ],
+    "decision_row": "D4",
+    "diagnosis": "benign",
+    "error": null,
+    "evidence_ids": [
+      "c_f80cf68ce8:DERIVED.counters_consistent",
+      "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+      "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+    ],
+    "justification": "Verified normal_operation support; no moderate or strong malicious claim remains.",
+    "status": "completed",
+    "strongest_alternative": {
+      "best_claim_id": "c_f80cf68ce8:MFAA:1",
+      "hypothesis": "malicious_consistent",
+      "note": "Strongest retained opposite-hypothesis claim."
+    },
+    "trace_id": "c_f80cf68ce8:FULL:r1",
+    "uncertainty_reason": "none"
+  },
+  "runner_version": "c-runner-v1",
+  "runtime_s": 15.240971,
+  "safe_evidence": {
+    "case_id": "c_f80cf68ce8",
+    "evidence": [
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:WD_DIRECT.packets_overheard_received",
+        "family": "overheard_forwarding",
+        "field": "packets_overheard_received",
+        "group": "WD_DIRECT",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "direct",
+        "unit": "packets",
+        "value": 85
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:WD_DIRECT.packets_overheard_forwarded",
+        "family": "overheard_forwarding",
+        "field": "packets_overheard_forwarded",
+        "group": "WD_DIRECT",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "direct",
+        "unit": "packets",
+        "value": 77
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:WD_DIRECT.avg_forwarding_delay_ms",
+        "family": "overheard_forwarding",
+        "field": "avg_forwarding_delay_ms",
+        "group": "WD_DIRECT",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "direct",
+        "unit": "ms",
+        "value": 25.6
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+        "family": "end_to_end_delivery",
+        "field": "upstream_sent_counter",
+        "group": "EXT_COUNTERS",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "counter",
+        "unit": "packets",
+        "value": 95
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter",
+        "family": "end_to_end_delivery",
+        "field": "downstream_received_counter",
+        "group": "EXT_COUNTERS",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "counter",
+        "unit": "packets",
+        "value": 87
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:EXT_WATCHDOGS.watchdog_reports",
+        "family": "overheard_forwarding",
+        "field": "watchdog_reports",
+        "group": "EXT_WATCHDOGS",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "independent",
+        "unit": null,
+        "value": [
+          {
+            "avg_rssi_from_monitored_node_dbm": -48.3,
+            "packets_overheard_forwarded": 83,
+            "packets_overheard_received": 84,
+            "report_age_s": 6,
+            "watchdog_id": "W2"
+          }
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:QUEUE.queue_occupancy_percent_samples",
+        "family": "reported_conditions",
+        "field": "queue_occupancy_percent_samples",
+        "group": "QUEUE",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "percent",
+        "value": [
+          23.09,
+          17.38,
+          10.17,
+          22.86,
+          17.92,
+          15.49,
+          24.4,
+          18.98,
+          18.92,
+          29.95,
+          19.2,
+          29.16,
+          32.27,
+          28.09,
+          28.08
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:QUEUE.queue_drop_percent",
+        "family": "reported_conditions",
+        "field": "queue_drop_percent",
+        "group": "QUEUE",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "percent",
+        "value": 5.8
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:LINK.upstream_to_monitored_rssi_dbm_samples",
+        "family": "reported_conditions",
+        "field": "upstream_to_monitored_rssi_dbm_samples",
+        "group": "LINK",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "dBm",
+        "value": [
+          -53.24,
+          -58.18,
+          -55.51,
+          -55.28,
+          -56.59,
+          -56.17,
+          -55.22,
+          -56.9,
+          -54.98,
+          -53.72,
+          -56.91,
+          -50.6,
+          -55.33,
+          -55.85,
+          -56.12
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:LINK.monitored_to_downstream_rssi_dbm_samples",
+        "family": "reported_conditions",
+        "field": "monitored_to_downstream_rssi_dbm_samples",
+        "group": "LINK",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "dBm",
+        "value": [
+          -58.13,
+          -69.4,
+          -65.28,
+          -61.68,
+          -65.69,
+          -60.71,
+          -63.11,
+          -61.53,
+          -67.05,
+          -64.57,
+          -61.65,
+          -63.24,
+          -66.07,
+          -65.88,
+          -62.18
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:LINK.watchdog_measured_rssi_from_node_dbm_samples",
+        "family": null,
+        "field": "watchdog_measured_rssi_from_node_dbm_samples",
+        "group": "LINK",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "direct",
+        "unit": "dBm",
+        "value": [
+          -52.59,
+          -52.05,
+          -55.15,
+          -55.3,
+          -56.38,
+          -53.52,
+          -52.79,
+          -51.39,
+          -55.31,
+          -52.87,
+          -54.79,
+          -46.08,
+          -53.29,
+          -56.86,
+          -57.15
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:MOBILITY.observed_route_change_count",
+        "family": null,
+        "field": "observed_route_change_count",
+        "group": "MOBILITY",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "direct",
+        "unit": "count",
+        "value": 2
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:MOBILITY.speed_samples_mps",
+        "family": "reported_conditions",
+        "field": "speed_samples_mps",
+        "group": "MOBILITY",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "m/s",
+        "value": [
+          15.97,
+          15.43,
+          16.02,
+          15.85,
+          15.75,
+          15.29,
+          15.01,
+          15.44
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:MOBILITY.heading_samples_deg",
+        "family": "reported_conditions",
+        "field": "heading_samples_deg",
+        "group": "MOBILITY",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "reported",
+        "unit": "deg",
+        "value": [
+          286.53,
+          284.32,
+          285.04,
+          282.88,
+          282.09,
+          280.74,
+          279.28,
+          278.95
+        ]
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:HISTORY.historical_reputation_score",
+        "family": "history",
+        "field": "historical_reputation_score",
+        "group": "HISTORY",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "chain",
+        "unit": null,
+        "value": 0.491
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [],
+        "evidence_id": "c_f80cf68ce8:HISTORY.historical_por_summary",
+        "family": "history",
+        "field": "historical_por_summary",
+        "group": "HISTORY",
+        "kind": "observed",
+        "missing_reason": null,
+        "provenance": "chain",
+        "unit": null,
+        "value": "mostly_clean"
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:WD_DIRECT.packets_overheard_received",
+          "c_f80cf68ce8:WD_DIRECT.packets_overheard_forwarded"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.wd_loss_ratio",
+        "family": "overheard_forwarding",
+        "field": "wd_loss_ratio",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "ratio",
+        "value": 0.09411764705882353
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+          "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "family": "end_to_end_delivery",
+        "field": "e2e_loss_ratio",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "ratio",
+        "value": 0.08421052631578951
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:EXT_COUNTERS.upstream_sent_counter",
+          "c_f80cf68ce8:EXT_COUNTERS.downstream_received_counter"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.counters_consistent",
+        "family": "end_to_end_delivery",
+        "field": "counters_consistent",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": null,
+        "value": true
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+          "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.recon_gap",
+        "family": null,
+        "field": "recon_gap",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "ratio",
+        "value": -0.009907120743034015
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:EXT_WATCHDOGS.watchdog_reports"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.indep_n_reports",
+        "family": "overheard_forwarding",
+        "field": "indep_n_reports",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "count",
+        "value": 1
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:EXT_WATCHDOGS.watchdog_reports"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.indep_loss_mean",
+        "family": "overheard_forwarding",
+        "field": "indep_loss_mean",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "ratio",
+        "value": 0.011904761904761862
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:DERIVED.indep_loss_mean",
+          "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.indep_diff",
+        "family": null,
+        "field": "indep_diff",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "ratio",
+        "value": 0.08221288515406167
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:QUEUE.queue_occupancy_percent_samples"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.queue_occ_mean",
+        "family": "reported_conditions",
+        "field": "queue_occ_mean",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "percent",
+        "value": 22.397333333333332
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:LINK.upstream_to_monitored_rssi_dbm_samples"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.rssi_up_mean",
+        "family": "reported_conditions",
+        "field": "rssi_up_mean",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "dBm",
+        "value": -55.373333333333335
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:LINK.monitored_to_downstream_rssi_dbm_samples"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.rssi_down_mean",
+        "family": "reported_conditions",
+        "field": "rssi_down_mean",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "dBm",
+        "value": -63.74466666666667
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:LINK.watchdog_measured_rssi_from_node_dbm_samples"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.rssi_wd_mean",
+        "family": null,
+        "field": "rssi_wd_mean",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "dBm",
+        "value": -53.70133333333333
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:MOBILITY.speed_samples_mps"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.speed_range",
+        "family": "reported_conditions",
+        "field": "speed_range",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "m/s",
+        "value": 1.0099999999999998
+      },
+      {
+        "availability": "present",
+        "case_id": "c_f80cf68ce8",
+        "derived_from": [
+          "c_f80cf68ce8:MOBILITY.heading_samples_deg"
+        ],
+        "evidence_id": "c_f80cf68ce8:DERIVED.heading_change_max",
+        "family": "reported_conditions",
+        "field": "heading_change_max",
+        "group": "DERIVED",
+        "kind": "derived",
+        "missing_reason": null,
+        "provenance": "derived",
+        "unit": "deg",
+        "value": 2.2099999999999795
+      }
+    ],
+    "manifest": {
+      "EXT_COUNTERS": "present",
+      "EXT_WATCHDOGS": "present",
+      "HISTORY": "present",
+      "LINK": "present",
+      "MOBILITY": "present",
+      "QUEUE": "present",
+      "WD_DIRECT": "present"
+    },
+    "window_duration_s": 14
+  },
+  "seed": 1,
+  "source_line": 3,
+  "started_at": "2026-12-02T03:15:28.009389Z",
+  "threshold_config_id": "stage4-finite-v1-4e8bf270ab69",
+  "tokens": {
+    "completion_tokens": 2209,
+    "prompt_tokens": 23512
+  },
+  "trace_id": "c_f80cf68ce8:FULL:r1",
+  "verifier_results": [
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:2",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.recon_gap",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:FAA:3",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.indep_diff"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": false,
+      "diagnostic_families": [],
+      "duplicate_of": null,
+      "effective_strength": null,
+      "family_representatives": {},
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:BNCA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:QUEUE.queue_drop_percent"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": true,
+      "diagnostic_families": [
+        "end_to_end_delivery",
+        "overheard_forwarding"
+      ],
+      "duplicate_of": null,
+      "effective_strength": "strong",
+      "family_representatives": {
+        "end_to_end_delivery": "c_f80cf68ce8:BNCA:2",
+        "overheard_forwarding": "c_f80cf68ce8:BNCA:2"
+      },
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:BNCA:2",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:DERIVED.counters_consistent",
+        "c_f80cf68ce8:DERIVED.e2e_loss_ratio",
+        "c_f80cf68ce8:DERIVED.wd_loss_ratio"
+      ]
+    },
+    {
+      "challenge_outcome": null,
+      "checks_failed": [],
+      "diagnostic_eligible": true,
+      "diagnostic_families": [
+        "history"
+      ],
+      "duplicate_of": null,
+      "effective_strength": "weak",
+      "family_representatives": {
+        "history": "c_f80cf68ce8:MFAA:1"
+      },
+      "overlap_families": [],
+      "reasons": [],
+      "status": "accepted",
+      "target_id": "c_f80cf68ce8:MFAA:1",
+      "target_type": "claim",
+      "validated_evidence_ids": [
+        "c_f80cf68ce8:HISTORY.historical_reputation_score"
+      ]
+    }
+  ]
+}
